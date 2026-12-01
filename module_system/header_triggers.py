@@ -33,8 +33,7 @@ ti_on_agent_hit          = -28.0 #can only be used in module_mission_templates t
 # Trigger Param 1: damage inflicted agent_id
 # Trigger Param 2: damage dealer agent_id
 # Trigger Param 3: inflicted damage
-# Trigger Param 4: hit bone
-# Trigger Param 5: missile item kind no
+# (Note: Trigger Param 4 [hit bone] and Param 5 [missile item kind no] are post-1.158 / WSE2 only and NOT available in vanilla Warband 1.158)
 # Register 0: damage dealer item_id
 # Position Register 0: position of the blow
 #                      rotation gives the direction of the blow
@@ -129,8 +128,9 @@ ti_on_init_map_icon                   = -70.0 #can only be used in module_map_ic
 ti_on_order_issued                    = -71.0 #can only be used in module_mission_templates triggers
 # Trigger Param 1: order no
 # Trigger Param 2: agent id
-ti_on_switch_to_map                   = -75.0
-ti_scene_prop_deformation_finished    = -76.0 #can only be used in module_scene_props triggers
+# Post-1.158 triggers disabled for Warband 1.158 compatibility:
+# ti_on_switch_to_map                   = -75.0
+# ti_scene_prop_deformation_finished    = -76.0 #can only be used in module_scene_props triggers
 # Trigger Param 1: prop instance number
 ti_on_shield_hit                      = -80.0 # can only be used in module_items triggers
 # Trigger Param 1: receiver agent no
@@ -365,53 +365,3 @@ trigger_consequences_pos = 4
 
 def ti_val(iv):
   return iv
-
-#WSE
-ti_on_agent_hit = -28.0 #can only be used in module_mission_templates triggers
-# Trigger Param 1: receiver agent no
-# Trigger Param 2: dealer agent no
-# Trigger Param 3: inflicted damage
-# Trigger Param 4: hit bone
-# Trigger Param 5: missile item kind no
-# Trigger Param 6: raw damage (before being soaked by armor)
-# Trigger Param 7: item modifier
-# Trigger Param 8: missile item modifier
-# Trigger Param 9: damage type
-# Register 0: item kind no
-# Register 1: hit bone
-# Position Register 0: position of the blow
-#                      rotation gives the direction of the blow
-# Trigger Result: if set, damage dealt to agent
-
-ti_on_scene_prop_stepped_on = -100.0 #can only be used in module_scene_props triggers
-# Trigger Param 1: agent no
-# Trigger Param 2: prop instance no
-
-ti_on_init_missile = -101.0 #can only be used in module_items triggers
-# Trigger Param 1: shooter agent no
-# Trigger Param 2: launcher item kind no
-# Trigger Param 3: launcher item modifier
-# Trigger Param 4: missile item kind no
-# Trigger Param 5: missile item modifier
-# Trigger Param 6: missile no
-
-ti_on_agent_blocked = -103.0 #can only be used in module_mission_templates triggers
-# Trigger Param 1: receiver agent no
-# Trigger Param 2: dealer agent no
-# Trigger Param 3: item kind no
-# Trigger Param 4: missile item kind no
-
-ti_on_missile_dive = -104.0 #can only be used in module_items triggers
-# Trigger Param 1: shooter agent no
-# Trigger Param 2: launcher item kind no
-# Trigger Param 3: launcher item modifier
-# Trigger Param 4: missile item kind no
-# Trigger Param 5: missile item modifier
-# Trigger Param 6: missile no
-# Position Register 0: water impact position and rotation
-
-ti_on_agent_start_reloading = -105.0 #can only be used in module_mission_templates triggers
-# Trigger Param 1: agent no
-
-ti_on_agent_end_reloading = -106.0 #can only be used in module_mission_templates triggers
-# Trigger Param 1: agent no

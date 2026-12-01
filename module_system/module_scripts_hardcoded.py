@@ -33,6 +33,7 @@ scripts_hardcoded = [
 # This script is called when a new game is started
 # INPUT: none
 ("game_start",[
+    (call_script, "script_init_item_stats_1158"),
 
     (troop_set_slot, "trp_global_variables", g_iazyges_event, 0),
 
@@ -168,7 +169,7 @@ scripts_hardcoded = [
     (assign,"$g_nino_varon",0),##the children of the player
     (assign,"$g_nina_chica",0),
     (assign, "$g_spouse_embarazada", 0), #spouse prego
-    (options_set_battle_size, 0),
+    (troop_set_slot, "trp_global_variables", g_1158_battle_size, 500),
 
     (assign, "$first_time", 0),	#squelch compiler warnings
 
@@ -7726,13 +7727,6 @@ scripts_hardcoded = [
         (try_begin),
             (eq, ":extra_text_id", 0),
             (set_result_string, "@This throwing spear surrounds a powerful aura.^According to legend, Rhodogune used this spear to crush a revolt in Media.^Braided hair is tied just below the head."),
-            (set_trigger_result, 0xFFEEDD),
-        (try_end),
-    (else_try),
-        (is_between, ":item_no", chariots_begin, chariots_end),
-        (try_begin),
-            (eq, ":extra_text_id", 0),
-            (set_result_string, "@If WSE2 is enabled, a chariot will spawn attached to the horse.^Keep in mind, the chariot behaves like a horse.^You need to walk towards the horses to mount the chariot."),
             (set_trigger_result, 0xFFEEDD),
         (try_end),
     (else_try),

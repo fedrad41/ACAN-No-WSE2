@@ -8528,8 +8528,23 @@ simple_triggers = [
     (try_end),
 ]),
 
-(ti_on_switch_to_map,[
-    (call_script, "script_execude_debug_message", 136),
+(0.1,[
+    # 1.158: ensure item stat slots are populated on new games and loaded saves
+    (try_begin),
+        (troop_slot_eq, "trp_global_variables", g_1158_item_stats_inited, 0),
+        (call_script, "script_init_item_stats_1158"),
+    (try_end),
+
+    # 1.158: periodic lightweight seasonal shader refresh (covers save-game reloads on map)
+    (set_fixed_point_multiplier, 1),
+    (set_shader_param_float, "@vSeason", "$shader_season"),
+    (set_fixed_point_multiplier, 100),
+
+    # 1.158 replacement for ti_on_switch_to_map (reset to 0 in global_common_triggers ti_before_mission_start)
+    (try_begin),
+        (troop_slot_eq, "trp_global_variables", g_1158_on_map_ready, 0),
+        (troop_set_slot, "trp_global_variables", g_1158_on_map_ready, 1),
+        (call_script, "script_execude_debug_message", 136),
 
     (try_begin),
         (check_quest_active, "qst_blank_quest_19"), # main story
@@ -8564,6 +8579,7 @@ simple_triggers = [
     #shader
     (set_fixed_point_multiplier, 1),
     (set_shader_param_float, "@vSeason", "$shader_season"),
+    (set_fixed_point_multiplier, 100),
     (try_begin),
         (ge, "$cheat_mode", 1),
         (display_message, "@Shaders set"),
@@ -8769,6 +8785,7 @@ simple_triggers = [
         (party_set_slot, ":party_no", slot_party_on_water, 1),
         (neg|party_slot_eq, ":party_no", slot_village_state, 0), #for VC-2085
         (call_script, "script_village_set_state", ":party_no", 0),
+    (try_end),
     (try_end),
 ]),
 

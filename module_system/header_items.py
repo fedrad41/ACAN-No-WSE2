@@ -441,11 +441,6 @@ ixmesh_inventory   = 0x1000000000000000
 ixmesh_flying_ammo = 0x2000000000000000
 ixmesh_carry       = 0x3000000000000000
 
-#WSE
-itp_shield_no_parry = 0x0000000000004000 # left handed item without shield functionality
-itp_offset_mortschlag = 0x1000000000000000 # offsets melee weapon to mortschlag grip
-itp_offset_flip = 0x4000000000000000 # flips melee weapon model 180 degrees on y-axis
-
 #MOTO generate no-swing versions of weapons
 from copy import deepcopy
 

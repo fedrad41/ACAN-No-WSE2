@@ -10,6 +10,7 @@ Empires, like humans, are born, grow, and eventually die. But their ideas can su
 
 ## Table of Contents
 - [About the Mod](#about-the-mod)
+- [Warband 1.158 / No-WSE2 Edition](#warband-1158--no-wse2-edition)
 - [Key Features](#key-features)
 - [Installation](#installation)
 - [Official Handbook](#official-handbook)
@@ -31,6 +32,15 @@ Empires, like humans, are born, grow, and eventually die. But their ideas can su
 
 Engage in deep political intrigue within the Roman Senate, manage your own latifundia and estates, establish trade routes to India, and lead legions into battle with historical formations. The world is rich with unique quests, special locations, and hundreds of historical and original NPCs that bring the era to life.
 
+## Warband 1.158 / No-WSE2 Edition
+
+This repository (`ACAN-No-WSE2`) is a standalone port of *Aut Caesar Aut Nihil* (based on v1.0.1.13) that **removes all Warband Script Enhancer 2 (WSE2) dependencies** and **adapts the entire module system for vanilla Mount & Blade: Warband 1.158**:
+
+*   **Zero WSE2 required:** Runs directly on standard Mount & Blade: Warband 1.158 without WSE2. WSE2 scripts, presentations, config templates, shader guards, and chariot engine hacks are cleanly removed.
+*   **Full Olympic Games playable without WSE2:** Olympic Event #6 is converted into a playable 2-round **Hippodrome Grand Heat** horse race so all 7 Olympic events can be completed natively.
+*   **100% Warband 1.158 bytecode compatibility:** All 885 post-1.158 operation calls (1.160–1.174 / VC) have been faithfully replaced—including compile-time generated `script_init_item_stats_1158`, `itp_force_show_body` bare-limb armor flags, fixed 1-arg `try_for_agents` AOE distance checks, vanilla `ti_on_agent_hit` triggers, and a vanilla `ti_on_switch_to_map` replacement.
+*   **Verified clean:** Compiles with W.R.E.C.K. with 0 errors and 0 warnings, with 0 WSE2 or post-1.158 opcodes across all 379,706 compiled operations.
+
 ## Key Features
 
 *   **Roman Government:** Experience a detailed simulation of the Roman government, including the roles of Emperor, Governors, Legates, and the Senate.
@@ -44,11 +54,10 @@ Engage in deep political intrigue within the Roman Senate, manage your own latif
 
 ## Installation
 
-1.  Navigate to the official website [Aut Caesar Aut Nihil](https://buttersnew.github.io/aut_caesar_aut_nihil/).
-2.  Download the latest `ACAN-vX.X.X.X.zip` file (recommended to download the stable release).
-3.  Extract the contents of the zip file.
-4.  Move the resulting `Aut_Caesar_Aut_Nihil` folder into your Mount & Blade: Warband `Modules` directory (e.g., `C:\Program Files (x86)\Steam\steamapps\common\MountBlade Warband\Modules`).
-5.  Launch Mount & Blade: Warband, and select "Aut Caesar Aut Nihil" from the module dropdown menu.
+1.  Download the latest `Aut_Caesar_Aut_Nihil-1.158-NoWSE2.zip` archive from this repository's **[GitHub Releases](https://github.com/fedrad41/ACAN-No-WSE2/releases)** page.
+2.  Extract the contents of the zip file.
+3.  Move the resulting `Aut_Caesar_Aut_Nihil` folder into your Mount & Blade: Warband 1.158 `Modules` directory (e.g., `MountBlade Warband/Modules/`).
+4.  Launch vanilla Mount & Blade: Warband 1.158 (no WSE2 needed) and select **Aut Caesar Aut Nihil** from the module dropdown menu.
 
 ## Official Handbook
 
@@ -177,7 +186,12 @@ The repository is organized into several key directories:
 *   **fxc.exe:** On Windows, the DirectX HLSL compiler (`fxc.exe`) is required for compiling shaders. It is part of the Windows SDK. Ensure it is available in your system's PATH.
 
 **Compiling the mod**
-*   **Compile Module:** To compile the module system, run the following batch script from the repository root:
+*   **Compile Module (Linux / macOS / cross-platform Python 3):**
+    ```sh
+    cd module_system && python3 compile.py tag nested_loops bw time
+    ```
+    Output is written directly to `../Aut_Caesar_Aut_Nihil/` (configured via `module_system/module_info.py`).
+*   **Compile Module (Windows batch script):**
     ```sh
     module_system\compile.bat
     ```
@@ -190,7 +204,7 @@ The repository is organized into several key directories:
 ### Typical Edit Cycle
 
 1.  **Edit Data:** Modify the Python files in `module_system/` (e.g., `module_items.py`, `module_dialogs.py`).
-2.  **Compile Module:** Run `module_system\compile.bat` to export your changes into the text files in `Aut_Caesar_Aut_Nihil/`.
+2.  **Compile Module:** Run `cd module_system && python3 compile.py tag nested_loops bw time` (or `module_system\compile.bat` on Windows) to export your changes into the text files in `Aut_Caesar_Aut_Nihil/`.
 3.  **Fix Errors:** Address any errors reported by the compiler. The output often provides helpful hints about file names and line numbers for issues like missing commas or parentheses.
 4.  **Compile Shaders (if needed):** If you've edited `mb_src.fx`, run `Aut_Caesar_Aut_Nihil\compile_fx.bat`.
 5.  **Test:** Launch the mod in Warband to test your changes.

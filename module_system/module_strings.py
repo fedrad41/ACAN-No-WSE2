@@ -7109,7 +7109,7 @@ strings = [
   ("special_setting", "Special Setting"),
   ("formation_feature", "Formation Setting"),
   ("performance_feature", "Performance Setting"),
-  ("battle_size_text", "Limits the maximum amount of troops on a battlefield at once. If you experience low performance in big battles, you should try to reduce the battle size. A battle size above the engine maximum of 300 could cause problems.^^For additional settings, you can try the Video Options, available in the game's main menu, or accessible during the game by pressing ESC."),
+  ("battle_size_text", "Limits the maximum amount of troops on a battlefield at once. If you experience low performance in big battles, you should try to reduce the battle size. A battle size above the engine maximum of 300 could cause problems.^^In Warband 1.158, adjust the engine Battle Size via the native Options menu (press ESC -> Options) or rgl_config.txt. For additional settings, you can try the Video Options, available in the game's main menu, or accessible during the game by pressing ESC."),
   ("this_setting_affects_all", "This setting affects the player and all game characters."),
 
   #tutorial
@@ -8176,7 +8176,7 @@ strings = [
 # ("roman_focale_brown",  "roman_focale_brown"),
 # ("roman_focale_end",  "end"),
 
-("won_chariot",  "Chariot race"),
+("won_chariot",  "Hippodrome grand heat"),
 ("won_horse",  "Horse race"),
 ("won_mule",  "Mule race"),
 ("won_throwing",  "Spear throw"),
@@ -8229,7 +8229,7 @@ strings = [
 	+"Pressing the ENTER key often initiates an overhead Strategy Camera.^^"
 	+"Pressing the BACKSPACE key often initiates a Battle Command Display with 'radar.'"),
 
-("tutorial_assign_fiefs", "Hover mouse over settlement to view basic info. Click to toggle view of all fiefs assigned to settlement owner.^^To change colors, click+shift on a colorized settlement.^^To assign fief, click+control on settlement. WSE2 is required for a scrollable dropdown.^If you have a quaestor appointed you will gain additional information about the selected settlements.^If you have a censor appointed you gain additional information about lords of own realm and other realms."),
+("tutorial_assign_fiefs", "Hover mouse over settlement to view basic info. Click to toggle view of all fiefs assigned to settlement owner.^^To change colors, click+shift on a colorized settlement.^^To assign fief, click+control on settlement (or speak with your Minister if your realm has many vassals).^If you have a quaestor appointed you will gain additional information about the selected settlements.^If you have a censor appointed you gain additional information about lords of own realm and other realms."),
 ("not_enough_influence", "You don't have enough influence!"),
 
 

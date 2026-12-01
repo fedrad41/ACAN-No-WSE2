@@ -53,7 +53,3 @@ def get_spr_use_time(y):
 spanim_linear              = 0
 spanim_loop_linear         = 4
 
-
-#WSE
-sokf_weapon_knock_back_collision     = 0x0000000010000000 # weapon knock back by hit destructible prop
-

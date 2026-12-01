@@ -62,6 +62,47 @@ slot_item_edible = 70
 
 slot_item_has_commented            = 100
 
+# Warband 1.158 compatibility item stat/property slots (populated by script_init_item_stats_1158)
+slot_item_1158_difficulty          = 110  # get_difficulty(stats)
+slot_item_1158_head_armor          = 111  # get_head_armor(stats)
+slot_item_1158_body_armor          = 112  # get_body_armor(stats)
+slot_item_1158_leg_armor           = 113  # get_leg_armor(stats)
+slot_item_1158_accuracy            = slot_item_1158_leg_armor       # same Warband bitfield as leg_armor
+slot_item_1158_hit_points          = 114  # get_hit_points(stats) & 0x3FF
+slot_item_1158_weapon_length       = 115  # get_weapon_length(stats) (also shield_width)
+slot_item_1158_speed_rating        = 116  # get_speed_rating(stats)
+slot_item_1158_horse_maneuver      = slot_item_1158_speed_rating    # same Warband bitfield as speed_rating
+slot_item_1158_missile_speed       = 117  # get_missile_speed(stats)
+slot_item_1158_shield_height       = slot_item_1158_missile_speed   # same Warband bitfield as missile_speed
+slot_item_1158_horse_speed         = slot_item_1158_missile_speed   # same Warband bitfield as missile_speed
+slot_item_1158_max_ammo            = 118  # get_max_ammo(stats)
+slot_item_1158_thrust_damage       = 119  # get_thrust_damage(stats) & 0xFF
+slot_item_1158_horse_charge_damage = slot_item_1158_thrust_damage   # same Warband bitfield as thrust_damage
+slot_item_1158_thrust_damage_type  = 120  # (get_thrust_damage(stats) >> 8) & 0x3 (cut=0, pierce=1, blunt=2)
+slot_item_1158_swing_damage        = 121  # get_swing_damage(stats) & 0xFF
+slot_item_1158_swing_damage_type   = 122  # (get_swing_damage(stats) >> 8) & 0x3 (cut=0, pierce=1, blunt=2)
+slot_item_1158_prop_mask           = 123  # 30-bit bitmask of itp1158_* flags
+slot_item_1158_cap_mask            = 124  # 30-bit bitmask of lower capability bits (e.g. itcf_thrust_polearm = 0x100)
+slot_item_1158_imodbits_lo         = 125  # imodbits bits 0..29 (imod_plain..imod_lordly)
+slot_item_1158_imodbits_hi         = 126  # imodbits bits 30..59 shifted >> 30 (imod_lame..imod_large_bag)
+slot_item_1158_factions_0          = 127  # faction bitmask for fac IDs 0..29 (all 3 == 0 => available to ALL factions)
+slot_item_1158_factions_1          = 128  # faction bitmask for fac IDs 30..59
+slot_item_1158_factions_2          = 129  # faction bitmask for fac IDs 60..89
+
+# Warband 1.158 compatibility property bitmask flags for slot_item_1158_prop_mask
+itp1158_unique                           = 0x0001  # itp_unique
+itp1158_merchandise                      = 0x0002  # itp_merchandise
+itp1158_cant_reload_on_horseback         = 0x0004  # itp_cant_reload_on_horseback
+itp1158_two_handed                       = 0x0008  # itp_two_handed
+itp1158_replaces_helm                    = 0x0010  # itp_replaces_helm (body armor only, disambiguated from itp_primary)
+itp1158_penalty_with_shield              = 0x0020  # itp_penalty_with_shield
+itp1158_cant_use_on_horseback            = 0x0040  # itp_cant_use_on_horseback
+itp1158_civilian                         = 0x0080  # itp_civilian
+itp1158_couchable                        = 0x0100  # itp_couchable (non-armor only, disambiguated from itp_covers_head)
+itp1158_cant_reload_while_moving_mounted = 0x0200  # itp_cant_reload_while_moving_mounted
+itp1158_type_body_armor                  = 0x0400  # (flags & 0xFF) == itp_type_body_armor
+itp1158_type_head_armor                  = 0x0800  # (flags & 0xFF) == itp_type_head_armor
+
 ########################################################
 ##  AGENT SLOTS            #############################
 ########################################################
@@ -125,6 +166,9 @@ slot_agent_map_overlay_id           = 28
 slot_agent_is_poisoned              = 30
 
 slot_agent_is_blocked               = 31
+
+# Warband 1.158 compatibility agent slot (tracks agent_set_damage_modifier; 0 means default 100)
+slot_agent_1158_damage_modifier     = 40
 
 ########################################################
 ##  FACTION SLOTS          #############################
@@ -4021,6 +4065,11 @@ g_hatra_intro = 84
 g_characane_intro = 85
 
 g_apply_relation_effects_on_battle_join = 86
+
+# Warband 1.158 compatibility global slots (on trp_global_variables)
+g_1158_item_stats_inited            = 90  # 1 once script_init_item_stats_1158 has populated item slots
+g_1158_on_map_ready                 = 91  # tracks map-return state for ti_on_switch_to_map replacement
+g_1158_battle_size                  = 92  # fallback battle size slider value (0..1000; 0 treated as 500)
 
 # Load version from repository `version.txt` if present and convert to an integer
 # by removing any non-numeric characters (dots, hyphens, letters). Example:

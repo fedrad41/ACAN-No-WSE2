@@ -1778,7 +1778,7 @@ def parse_module_code(code_block, script_name, check_can_fail = False):
 		# Performance heavy loops check
 		if command[0] in performance_heavy_loops:
 			is_heavy = True
-			if command[0] == try_for_prop_instances:
+			if _try_for_prop_instances_op is not None and command[0] == _try_for_prop_instances_op:
 				is_heavy = False
 				if command[1] == 1: is_heavy = True # all instances
 				elif command[1] > 1:
@@ -2037,13 +2037,17 @@ except:
 	if 'wait' in sys.argv: input('Press Enter to finish>')
 	exit()
 
+_try_for_prop_instances_op = globals().get('try_for_prop_instances', None)
+
 if 'depth_operations' not in globals():
 	depth_operations = [try_begin, try_for_range, try_for_range_backwards, try_for_parties, try_for_agents]
 	try: depth_operations.extend([try_for_prop_instances, try_for_players])
 	except: pass
 
 if 'performance_heavy_loops' not in globals():
-	performance_heavy_loops = [try_for_agents, try_for_parties, try_for_prop_instances]
+	performance_heavy_loops = [try_for_agents, try_for_parties]
+	if _try_for_prop_instances_op is not None:
+		performance_heavy_loops.append(_try_for_prop_instances_op)
 
 try:
 	from module_constants import *

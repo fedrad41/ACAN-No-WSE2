@@ -47,7 +47,7 @@ game_menus = [
   "none",[
   ],[
   ("go_back",[],"Continue.",[
-    (allow_ironman,0),#no save without quite
+    # 1.158 compat: allow_ironman is post-1.158; save mode is selected on New Game screen
     (assign, "$difficulty_type", camp_d2),	#beginner
     (assign, "$g_gore_on", 0), # gore
     (assign, "$g_charge_on", 0), # charge animation
@@ -29775,9 +29775,7 @@ game_menus = [
       (assign, "$talk_context", tc_campaign_talk),
       (modify_visitors_at_site,"scn_imperial_dinning_room"),
       (reset_visitors, 0),
-      (str_store_string, s68, "str_female_white_face_2"),
-      (troop_set_face_keys, "trp_courtier_female", s68, 0),
-      (troop_set_face_keys, "trp_courtier_female", s68, 1),
+      # 1.158 compat: troop_set_face_keys is post-1.158; keep default troop face
       (set_visitor, 10, "trp_courtier_female"),#acte
       (set_visitor, 36, "trp_player"),
       (set_visitor, 17, "trp_antonia"),
@@ -30057,8 +30055,7 @@ game_menus = [
       (else_try),
           (troop_set_type,"trp_multiplayer_profile_troop_male", tf_male),
       (try_end),
-      (str_store_troop_face_keys, s1, "trp_player"),
-      (troop_set_face_keys, "trp_multiplayer_profile_troop_male", s1),
+      # 1.158 compat: face key cloning not supported in 1.158
       (call_script, "script_dplmc_copy_inventory", "trp_player", "trp_multiplayer_profile_troop_male"),
 
       (set_visitor, 1, "trp_multiplayer_profile_troop_male"),
@@ -37762,17 +37759,12 @@ game_menus = [
     ]),
 ]),
 ###############END
-##sixth is chariot race
+##sixth is hippodrome grand heat (1.158 playable horse race replacement for WSE2 chariot race)
 ("competition_chariot",menu_text_color(0xFF000000)|mnf_disable_all_keys|mnf_scale_picture,
-  "The sixth competition is the thundering spectacle of the Chariot Race! This event is held in two rounds."
-  +" First, you will race against a field of skilled athlets. Only the victors of this initial contest will earn the right to compete in the second and final race for the champion's wreath."
-  +"^^You are preparing for round {reg21}. {reg22} rival chariots stand between you and a place in the final race. Control your horses, watch the turns, and may Fortuna guide your wheels!",
+  "The sixth competition is the thundering spectacle of the Hippodrome Grand Heat! This equestrian race is held in two rounds."
+  +" First, you will race against a field of skilled athletes on swift Eastern coursers. Only the victors of this initial contest will earn the right to compete in the second and final race for the champion's wreath."
+  +"^^You are preparing for round {reg21}. {reg22} rival riders stand between you and a place in the final race. Control your steed, watch the turns, and may Fortuna guide your reins!",
   "none",[
-    (try_begin),
-      (is_vanilla_warband),
-      (jump_to_menu, "mnu_competition_chariot_skipped"),
-    (try_end),
-
     (set_background_mesh, "mesh_pic_race"),
     (try_begin),
         (troop_slot_eq, "trp_organiser", won_chariot, -1),
@@ -37881,18 +37873,16 @@ game_menus = [
 
     (mission_tpl_entry_set_override_flags, "mt_horse_racing", 0, af_override_everything),
     (mission_tpl_entry_clear_override_items, "mt_horse_racing", 0),
-    (mission_tpl_entry_add_override_item, "mt_horse_racing",0, "itm_roman_poor1"),
-    (mission_tpl_entry_add_override_item, "mt_horse_racing",0, "itm_caligea"),
-    (store_random_in_range, ":chariot", "itm_basic_chariot_horse", "itm_quadriga_chariot_horse"),
-    (mission_tpl_entry_add_override_item, "mt_horse_racing",0, ":chariot"),
+    (mission_tpl_entry_add_override_item, "mt_horse_racing", 0, "itm_roman_poor1"),
+    (mission_tpl_entry_add_override_item, "mt_horse_racing", 0, "itm_caligea"),
+    (mission_tpl_entry_add_override_item, "mt_horse_racing", 0, "itm_parthian_horse_a"),
 
     (try_for_range, ":entry", 8, 15),
         (mission_tpl_entry_set_override_flags, "mt_horse_racing", ":entry", af_override_everything),
         (mission_tpl_entry_clear_override_items, "mt_horse_racing", ":entry"),
-        (mission_tpl_entry_add_override_item, "mt_horse_racing",":entry", "itm_roman_poor1"),
-        (mission_tpl_entry_add_override_item, "mt_horse_racing",":entry", "itm_caligea"),
-        (store_random_in_range, ":chariot", "itm_basic_chariot_horse", "itm_quadriga_chariot_horse"),
-        (mission_tpl_entry_add_override_item, "mt_horse_racing",":entry", ":chariot"),
+        (mission_tpl_entry_add_override_item, "mt_horse_racing", ":entry", "itm_roman_poor1"),
+        (mission_tpl_entry_add_override_item, "mt_horse_racing", ":entry", "itm_caligea"),
+        (mission_tpl_entry_add_override_item, "mt_horse_racing", ":entry", "itm_parthian_horse_a"),
     (try_end),
 
     (try_for_range, ":slot", 0, 49),
@@ -38019,7 +38009,7 @@ game_menus = [
 ]),
 
 ("competition_chariot_skipped",menu_text_color(0xFF000000)|mnf_disable_all_keys|mnf_scale_picture,
-  "The sixth competition is the Chariot Race! It requires WSE2. As you are not using WSE2 it will be automatically skipped.",
+  "The sixth competition has concluded.",
   "none",[
   ],[
   ("leave",[],"Continue.",[
@@ -48155,24 +48145,11 @@ After some time, Lykos comes and informs you that the Pythia can now be consulte
 ]),
 
 ("decide_game",menu_text_color(0xFF000000)|mnf_disable_all_keys,
-  "Ludi Circenses!^^You can either join the gladiator fights in the arena or participate in horse or chariot races!^^"
-  +" The races are quite challenging and only true masters participate it.^^You can also watch the beast fights: Criminals are thrown to the beasts between the gladiator fights.",
+  "Ludi Circenses!^^You can either join the gladiator fights in the arena or participate in horse races!^^"
+  +" The races are quite challenging and only true masters participate in them.^^You can also watch the beast fights: Criminals are thrown to the beasts between the gladiator fights.",
   "none",[
     (set_background_mesh, "mesh_pic_girls"),
   ],[
-    ("op1",[],"Participate in the chariot race.",[
-      (try_begin),
-          (is_vanilla_warband),
-          (display_message, "@Chariot races are only available if you are using WSE2.", message_alert),
-          (display_message, "@Chariot races are only available if you are using WSE2.", message_alert),
-          (display_message, "@Chariot races are only available if you are using WSE2.", message_alert),
-          (display_message, "@Chariot races are only available if you are using WSE2.", message_alert),
-          (display_message, "@Chariot races are only available if you are using WSE2.", message_alert),
-      (else_try),
-          (assign, "$temp1",0),
-          (jump_to_menu, "mnu_chariot_race"),
-      (try_end),
-    ]),
     ("op1",[],"Participate in the horse race.",[
       (try_begin),
           (store_skill_level, ":skill", "skl_riding", "trp_player", ),
@@ -55459,8 +55436,7 @@ After some time, Lykos comes and informs you that the Pythia can now be consulte
       (else_try),
           (troop_set_type,"trp_multiplayer_profile_troop_male", tf_male),
       (try_end),
-      (str_store_troop_face_keys, s1, "trp_player"),
-      (troop_set_face_keys, "trp_multiplayer_profile_troop_male", s1),
+      # 1.158 compat: face key cloning not supported in 1.158
       (call_script, "script_dplmc_copy_inventory", "trp_player", "trp_multiplayer_profile_troop_male"),
 
       (set_visitor, 0, "trp_player"),
@@ -55757,8 +55733,7 @@ After some time, Lykos comes and informs you that the Pythia can now be consulte
       (else_try),
           (troop_set_type,"trp_multiplayer_profile_troop_male", tf_male),
       (try_end),
-      (str_store_troop_face_keys, s1, "trp_player"),
-      (troop_set_face_keys, "trp_multiplayer_profile_troop_male", s1),
+      # 1.158 compat: face key cloning not supported in 1.158
       (call_script, "script_dplmc_copy_inventory", "trp_player", "trp_multiplayer_profile_troop_male"),
 
       (set_visitor, 1, "trp_multiplayer_profile_troop_male"),
@@ -57082,8 +57057,7 @@ It is said, that she lives now together with the goat.",
     (else_try),
         (troop_set_type,"trp_multiplayer_profile_troop_male", tf_male),
     (try_end),
-    (str_store_troop_face_keys, s1, "trp_player"),
-    (troop_set_face_keys, "trp_multiplayer_profile_troop_male", s1),
+    # 1.158 compat: face key cloning not supported in 1.158
     (call_script, "script_dplmc_copy_inventory", "trp_player", "trp_multiplayer_profile_troop_male"),
 
     (troop_set_slot, "trp_temp_array_a", 7, "trp_multiplayer_profile_troop_male"),
@@ -57838,8 +57812,7 @@ It is said, that she lives now together with the goat.",
       (else_try),
           (troop_set_type,"trp_multiplayer_profile_troop_male", tf_male),
       (try_end),
-      (str_store_troop_face_keys, s1, "trp_player"),
-      (troop_set_face_keys, "trp_multiplayer_profile_troop_male", s1),
+      # 1.158 compat: face key cloning not supported in 1.158
       (call_script, "script_dplmc_copy_inventory", "trp_player", "trp_multiplayer_profile_troop_male"),
 
       (troop_set_slot, "trp_temp_array_a", 7, "trp_multiplayer_profile_troop_male"),
@@ -58971,8 +58944,7 @@ It is said, that she lives now together with the goat.",
       (else_try),
           (troop_set_type,"trp_multiplayer_profile_troop_male", tf_male),
       (try_end),
-      (str_store_troop_face_keys, s1, "trp_player"),
-      (troop_set_face_keys, "trp_multiplayer_profile_troop_male", s1),
+      # 1.158 compat: face key cloning not supported in 1.158
       (call_script, "script_dplmc_copy_inventory", "trp_player", "trp_multiplayer_profile_troop_male"),
 
       (troop_set_slot, "trp_temp_array_a", 7, "trp_multiplayer_profile_troop_male"),
@@ -59772,8 +59744,7 @@ It is said, that she lives now together with the goat.",
       (else_try),
           (troop_set_type,"trp_multiplayer_profile_troop_male", tf_male),
       (try_end),
-      (str_store_troop_face_keys, s1, "trp_player"),
-      (troop_set_face_keys, "trp_multiplayer_profile_troop_male", s1),
+      # 1.158 compat: face key cloning not supported in 1.158
       (call_script, "script_dplmc_copy_inventory", "trp_player", "trp_multiplayer_profile_troop_male"),
 
       (troop_set_slot, "trp_temp_array_a", 7, "trp_multiplayer_profile_troop_male"),
@@ -60268,7 +60239,11 @@ It is said, that she lives now together with the goat.",
         (modify_visitors_at_site, "scn_langobard_landing"),
         (reset_visitors),
         (set_jump_mission, "mt_langobard_battle"),
-        (options_get_battle_size, ":size"),
+        (troop_get_slot, ":size", "trp_global_variables", g_1158_battle_size),
+        (try_begin),
+            (le, ":size", 0),
+            (assign, ":size", 500),
+        (try_end),
 
         (store_mul, ":number", 400, ":size"),
         (val_div, ":number", 1000),

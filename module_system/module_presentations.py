@@ -17,8 +17,6 @@ from IDs.ID_postfx_params import *
 from IDs.ID_factions import *
 from header_parties import *
 
-from module_presentations_wse2 import *
-
 #from compiler import *
 ####################################################################################################################
 #  Each presentation record contains the following fields:
@@ -28,7 +26,7 @@ from module_presentations_wse2 import *
 #  4) Triggers: Simple triggers that are associated with the presentation
 ####################################################################################################################
 
-presentations = presentations_wse2 + [
+presentations = [
 ## mainmenu
 ("game_start",prsntf_read_only,0,[
   (ti_on_presentation_load,[
@@ -62,14 +60,8 @@ presentations = presentations_wse2 + [
     (assign, ":Initial_y_coordinate", 499),
     (assign, ":font_size", 1150),
 
-    (try_begin),
-        (is_vanilla_warband),
-        (assign, reg0, ACAN_VERSION),
-        (str_store_string, s1, "@Mod version {reg0}. You are running vanilla warband.^Consider using WSE2."),
-    (else_try),
-        (assign, reg0, ACAN_VERSION),
-        (str_store_string, s1, "@Mod version {reg0}."),
-    (try_end),
+    (assign, reg0, ACAN_VERSION),
+    (str_store_string, s1, "@Mod version {reg0} (Warband 1.158 Edition)."),
     (create_text_overlay, reg1, "str_blank_s1", tf_center_justify|tf_vertical_align_center|tf_with_outline),
     (position_set_x, pos1, 700),
     (position_set_y, pos1, 700),
@@ -12567,11 +12559,13 @@ presentations = presentations_wse2 + [
     (try_end),
     (overlay_set_text, "$g_presentation_obj_7", s10),
     (overlay_set_text, "$g_presentation_obj_8", s11),
-    (overlay_set_display, "$g_presentation_obj_20", ":value"),
+    # 1.158 compat: overlay_set_material is post-1.158; hide the default-material preview overlay
+    # so a blank quad does not cover the scrollable building description.
+    (overlay_set_display, "$g_presentation_obj_20", 0),
     (try_begin),
+        (eq, ":value", 1),
         (is_between, ":material", "str_pic_settlement_silvermine", "str_war_cry"),
         (str_store_string, s0, ":material"),
-        (overlay_set_material, "$g_presentation_obj_20", s0),
     (try_end),
   ]),
   ## Check for buttonpress
@@ -15059,7 +15053,6 @@ presentations = presentations_wse2 + [
               (try_end),
             (try_end),
             (presentation_set_duration, 200),
-            (close_order_menu),
             (assign, "$native_opening_menu", 0),
           (try_end),
         (try_end),
@@ -15089,7 +15082,6 @@ presentations = presentations_wse2 + [
         (assign, "$g_presentation_obj_battle_but7", -1),
         (assign, "$g_presentation_obj_battle_but8", -1),
         (str_clear, s7),
-        (close_order_menu),
         (assign, "$native_opening_menu", 0),
 
         (try_for_agents, ":agent_no"),
@@ -19264,7 +19256,11 @@ presentations = presentations_wse2 + [
     #PERFORMANCE SETTINGS
     (create_text_overlay, reg1, "str_battle_size", 0),
     (call_script, "script_prsnt_vc_menu_helper_3"),
-    (options_get_battle_size, reg8), #0-1000
+    (troop_get_slot, reg8, "trp_global_variables", g_1158_battle_size), #0-1000 (1.158 compat)
+    (try_begin),
+      (le, reg8, 0),
+      (assign, reg8, 500),
+    (try_end),
     (overlay_set_val, reg2, reg8),
     (assign, "$g_presentation_obj_30", reg2),
 
@@ -19937,7 +19933,7 @@ presentations = presentations_wse2 + [
       (assign, "$vc_wounds_on", ":value"),
     (else_try),
       (eq, ":object", "$g_presentation_obj_30"),
-      (options_set_battle_size, ":value"),
+      (troop_set_slot, "trp_global_variables", g_1158_battle_size, ":value"),
       (str_store_string,s2,"str_battle_size"),
       #
       (str_store_string,s3,"str_performance_feature"),
@@ -34022,7 +34018,7 @@ presentations = presentations_wse2 + [
     (try_begin),
         (gt, "$selected_item", -1),
         (str_store_item_name, s2, "$selected_item"),
-        (item_get_value, reg22, "$selected_item"),
+        (store_item_value, reg22, "$selected_item"),
         (str_store_string, s1, "@{s2}"),
 
         # item description
@@ -35161,6 +35157,7 @@ presentations = presentations_wse2 + [
         (neq, ":item", "itm_torch2"),
         (neq, ":item", "itm_ballista_mounted"),
         (neg|is_between, ":item", "itm_arena_armor_red", "itm_temple_gold"),#tournament items
+        (neg|is_between, ":item", chariots_begin, chariots_end),#no chariots
 
         # next item as melee
         (neq, ":item", "itm_roman_gladius_melee"),
@@ -35177,8 +35174,9 @@ presentations = presentations_wse2 + [
         (assign, ":c1", 1),
         (try_begin),
             (neg|quest_slot_eq, "qst_wlodowiecus_adventure_1", slot_quest_current_state, 6),
-            (neg|item_has_faction, ":item", "fac_culture_dacian"),
-            (item_has_faction, ":item", "fac_minor_kingdoms_end"),
+            (call_script, "script_item_has_faction_1158", ":item", "fac_culture_dacian"),
+            (eq, reg0, 0),
+            (call_script, "script_cf_item_has_faction_1158", ":item", "fac_minor_kingdoms_end"),
             # (display_message,"@Greek items are locked. You need to find Pavel to activate it!",0x888888),#grey
             (assign, ":c1", 0),
         (try_end),
@@ -35346,7 +35344,7 @@ presentations = presentations_wse2 + [
         (try_begin),
             (gt, "$selected_item", -1),
             (str_store_item_name, s2, "$selected_item"),
-            (item_get_value, reg22, "$selected_item"),
+            (store_item_value, reg22, "$selected_item"),
             (str_clear, s33),
             (try_begin),
                 (eq, "$g_talk_troop", "trp_master_breeder"),
@@ -35359,7 +35357,8 @@ presentations = presentations_wse2 + [
                 (neq, "$g_talk_troop", "trp_master_breeder"),#not latifundia
                 (party_get_slot, ":original_faction", "$g_encountered_party", slot_center_original_faction),
                 (faction_get_slot, ":culture", ":original_faction", slot_faction_culture),
-                (neg|item_has_faction, "$selected_item", ":culture"),
+                (call_script, "script_item_has_faction_1158", "$selected_item", ":culture"),
+                (eq, reg0, 0),
                 (val_mul, reg23, 3),
                 (val_div, reg23, 2),
                 (str_store_string, s33, "@{s33} The selected mount is from a foreign culture. Thus its more expensive to import it."),
@@ -35378,7 +35377,7 @@ presentations = presentations_wse2 + [
                 (neq, ":towns", "$current_town"),
                 (party_get_slot, ":original_faction", ":towns", slot_center_original_faction),
                 (faction_get_slot, ":culture", ":original_faction", slot_faction_culture),
-                (item_has_faction, "$selected_item", ":culture"),
+                (call_script, "script_cf_item_has_faction_1158", "$selected_item", ":culture"),
                 (store_distance_to_party_from_party, ":distance", ":towns", "p_main_party"),
                 (lt, ":distance",":minimum_distance"),
                 (assign, ":minimum_distance", ":distance"),
@@ -35403,7 +35402,7 @@ presentations = presentations_wse2 + [
         (try_begin),
             (gt, "$selected_item", -1),
             (str_store_item_name, s2, "$selected_item"),
-            (item_get_value, reg22, "$selected_item"),
+            (store_item_value, reg22, "$selected_item"),
             (str_clear, s33),
             (assign, ":time", 1),
             (try_begin),
@@ -35444,7 +35443,8 @@ presentations = presentations_wse2 + [
                 (neq, "$g_talk_troop", "trp_smith_master"),#not latifundia
                 (party_get_slot, ":original_faction", "$g_encountered_party", slot_center_original_faction),
                 (faction_get_slot, ":culture", ":original_faction", slot_faction_culture),
-                (neg|item_has_faction, "$selected_item", ":culture"),
+                (call_script, "script_item_has_faction_1158", "$selected_item", ":culture"),
+                (eq, reg0, 0),
                 (val_mul, reg23, 3),
                 (val_div, reg23, 2),
                 (str_store_string, s33, "@{s33} The selected item is from a foreign culture. Thus its more expensive to get the materials."),
@@ -36085,7 +36085,8 @@ presentations = presentations_wse2 + [
             (store_sub, ":number_cultures", cultures_end, cultures_begin),
             (le, "$temp2", ":number_cultures"),
             (try_begin),
-                (neg|item_has_faction, ":item", "fac_gladiators"),
+                (call_script, "script_item_has_faction_1158", ":item", "fac_gladiators"),
+                (eq, reg0, 0),
                 (store_sub, ":culture", "$temp2", 1),
                 (val_add, ":culture", cultures_begin),
                 # (str_store_faction_name, s10, ":culture"),
@@ -36094,7 +36095,7 @@ presentations = presentations_wse2 + [
                     (eq, ":culture", "fac_merchants"),
                     (assign, ":culture", "fac_minor_kingdoms_end"),
                 (try_end),
-                (item_has_faction, ":item", ":culture"),
+                (call_script, "script_cf_item_has_faction_1158", ":item", ":culture"),
                 (assign, ":c0", 1),
             (try_end),
         (else_try),
@@ -36105,8 +36106,9 @@ presentations = presentations_wse2 + [
         (assign, ":c1", 1),
         (try_begin),
             (neg|quest_slot_eq, "qst_wlodowiecus_adventure_1", slot_quest_current_state, 6),
-            (neg|item_has_faction, ":item", "fac_gladiators"),
-            (item_has_faction, ":item", "fac_minor_kingdoms_end"),
+            (call_script, "script_item_has_faction_1158", ":item", "fac_gladiators"),
+            (eq, reg0, 0),
+            (call_script, "script_cf_item_has_faction_1158", ":item", "fac_minor_kingdoms_end"),
             # (display_message,"@Greek items are locked. You need to find Pavel to activate it!",0x888888),#grey
             (assign, ":c1", 0),
         # (else_try),

@@ -34,12 +34,19 @@ Engage in deep political intrigue within the Roman Senate, manage your own latif
 
 ## Warband 1.158 / No-WSE2 Edition
 
-This repository (`ACAN-No-WSE2`) is a standalone port of *Aut Caesar Aut Nihil* (based on v1.0.1.13) that **removes all Warband Script Enhancer 2 (WSE2) dependencies** and **adapts the entire module system for vanilla Mount & Blade: Warband 1.158**:
+This repository (`ACAN-No-WSE2`) is a standalone port of *Aut Caesar Aut Nihil* (based on v1.0.1.13) that **removes all Warband Script Enhancer 2 (WSE2) dependencies** and **adapts the entire module system and BRF assets for vanilla Mount & Blade: Warband 1.158**:
 
 *   **Zero WSE2 required:** Runs directly on standard Mount & Blade: Warband 1.158 without WSE2. WSE2 scripts, presentations, config templates, shader guards, and chariot engine hacks are cleanly removed.
 *   **Full Olympic Games playable without WSE2:** Olympic Event #6 is converted into a playable 2-round **Hippodrome Grand Heat** horse race so all 7 Olympic events can be completed natively.
-*   **100% Warband 1.158 bytecode compatibility:** All 885 post-1.158 operation calls (1.160–1.174 / VC) have been faithfully replaced—including compile-time generated `script_init_item_stats_1158`, `itp_force_show_body` bare-limb armor flags, fixed 1-arg `try_for_agents` AOE distance checks, vanilla `ti_on_agent_hit` triggers, and a vanilla `ti_on_switch_to_map` replacement.
-*   **Verified clean:** Compiles with W.R.E.C.K. with 0 errors and 0 warnings, with 0 WSE2 or post-1.158 opcodes across all 379,706 compiled operations.
+*   **Native BRF multimesh bare limbs, hands & cosmetic extras:** Because vanilla Warband 1.158 ignores post-1.161 `itp_force_show_*` flags and lacks `cur_item_add_mesh`, bare limbs, hands, and static cosmetic extras are baked natively into the mod's BRF multimeshes via [`tools/generate_1158_limbs_brf.py`](./tools/generate_1158_limbs_brf.py) (`+2,774` submeshes across 19 BRFs covering LOD0–LOD4 for 555 body armors with regional skin tones, 14 hand armors, and 63 veils/bracelets/capes; `itp_covers_legs` restored and dead `itp_force_show_*` flags removed).
+*   **100% Warband 1.158 bytecode & gameplay compatibility:**
+    *   All 885 post-1.158 operation calls (1.160–1.174 / VC) replaced, including compile-time generated `script_init_item_stats_1158`, fixed 1-arg `try_for_agents` AOE loops, vanilla `ti_on_agent_hit` triggers, and trimmed 3-arg `agent_set_scripted_destination` / 2-arg `agent_unequip_item` calls.
+    *   **Custom Battle (`game_quick_start`)** initializes `script_init_item_stats_1158` and battle size defaults (`g_1158_battle_size = 100`, plus Langobard landing troop cap).
+    *   **`tf_guarantee_polearm` 1.158 enforcement** via `script_init_troop_polearms_1158` and `ti_on_agent_spawn` across 151 polearm troops and 151 combat mission templates.
+    *   **Instant `ti_on_switch_to_map` & save-load refresh:** Frame-1 `(0, ...)` world-map trigger handles immediate `stop_all_sounds`, `@vSeason` shader refresh, custom troop reload on save-load and customization UI exit, and map-return cleanup even while paused.
+    *   **Battle AI & engine fixes:** Eliminated O(N²) battle lag in `store_battlegroup_data`, `shield_bash_ai_trigger`, and `jacobhinds_ranged_melee_morale_penalty`; fixed overcast/storm lighting thresholds, crouching headshot Z-offset, aging baldness, and slave/second-outfit face keys.
+*   **Known vanilla 1.158 engine notes:** The 5 Viking Conquest leveling keys in `Aut_Caesar_Aut_Nihil/module.ini` (`skill_points_per_level`, etc.) are ignored by vanilla 1.158 (standard 1.158 leveling progression applies), and the post-1.158 `itp_disable_agent_sounds` flag on 6 wild-animal items is benignly ignored by 1.158 without affecting gameplay.
+*   **Verified clean:** Compiles with W.R.E.C.K. with 0 errors and 0 warnings, with 0 WSE2 or post-1.158 opcodes across all 388,409 compiled operations and 108/108 verified BRF archives.
 
 ## Key Features
 
@@ -54,10 +61,13 @@ This repository (`ACAN-No-WSE2`) is a standalone port of *Aut Caesar Aut Nihil* 
 
 ## Installation
 
-1.  Download the latest `Aut_Caesar_Aut_Nihil-1.158-NoWSE2.zip` archive from this repository's **[GitHub Releases](https://github.com/fedrad41/ACAN-No-WSE2/releases)** page.
-2.  Extract the contents of the zip file.
-3.  Move the resulting `Aut_Caesar_Aut_Nihil` folder into your Mount & Blade: Warband 1.158 `Modules` directory (e.g., `MountBlade Warband/Modules/`).
-4.  Launch vanilla Mount & Blade: Warband 1.158 (no WSE2 needed) and select **Aut Caesar Aut Nihil** from the module dropdown menu.
+*   **Clean install:**
+    1. Download the latest `Aut_Caesar_Aut_Nihil-1.158-NoWSE2.zip` archive from this repository's **[GitHub Releases](https://github.com/fedrad41/ACAN-No-WSE2/releases)** page.
+    2. Extract the `Aut_Caesar_Aut_Nihil` folder into your Mount & Blade: Warband 1.158 `Modules` directory (e.g., `MountBlade Warband/Modules/`).
+*   **Updating from `v1.0.1.13-warband1158-nowse2`:**
+    1. Download the compact `Aut_Caesar_Aut_Nihil-1.158-NoWSE2-Hotfix.zip` archive instead of re-downloading the full mod.
+    2. Extract it into `MountBlade Warband/Modules/` and overwrite existing files when prompted.
+*   Launch vanilla Mount & Blade: Warband 1.158 (no WSE2 needed) and select **Aut Caesar Aut Nihil** from the module dropdown menu.
 
 ## Official Handbook
 
@@ -175,6 +185,7 @@ This section provides guidance for developers and contributors working on the re
 The repository is organized into several key directories:
 -   `Aut_Caesar_Aut_Nihil/`: Contains the compiled module data and game assets (text files, textures, shaders, music, etc.). This is the output folder for the compiler.
 -   `module_system/`: The heart of the mod's development. It contains the Python 3-compatible compiler scripts (`compile.py`, `compiler.py`), data definitions (`module_*.py`), and constants (`header_*.py`).
+-   `tools/`: Build and asset utilities, including `generate_1158_limbs_brf.py` for injecting native Warband 1.158 BRF multimesh bare limbs, hands, and cosmetic extras.
 -   `handbook/`: Source for the official handbook PDF.
 -   `data_sourcefiles/`: Definitions for flora and skyboxes.
 -   `website/`: Source code for the official mod website.

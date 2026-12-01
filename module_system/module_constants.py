@@ -1790,6 +1790,9 @@ slot_troop_money_to_center        = 190
 slot_troop_service_time        = 191
 slot_troop_last_busines        = 192
 
+# Warband 1.158 compatibility troop slots (populated by script_init_troop_polearms_1158)
+slot_troop_1158_polearm        = 193
+
 ht_censor     = 4
 ht_consul     = 3
 ht_aedil      = 2
@@ -4069,7 +4072,7 @@ g_apply_relation_effects_on_battle_join = 86
 # Warband 1.158 compatibility global slots (on trp_global_variables)
 g_1158_item_stats_inited            = 90  # 1 once script_init_item_stats_1158 has populated item slots
 g_1158_on_map_ready                 = 91  # tracks map-return state for ti_on_switch_to_map replacement
-g_1158_battle_size                  = 92  # fallback battle size slider value (0..1000; 0 treated as 500)
+g_1158_battle_size                  = 92  # fallback battle size slider value (0..1000; default 100, < 0 treated as 100)
 
 # Load version from repository `version.txt` if present and convert to an integer
 # by removing any non-numeric characters (dots, hyphens, letters). Example:

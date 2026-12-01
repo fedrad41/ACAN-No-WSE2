@@ -19258,8 +19258,8 @@ presentations = [
     (call_script, "script_prsnt_vc_menu_helper_3"),
     (troop_get_slot, reg8, "trp_global_variables", g_1158_battle_size), #0-1000 (1.158 compat)
     (try_begin),
-      (le, reg8, 0),
-      (assign, reg8, 500),
+      (lt, reg8, 0),
+      (assign, reg8, 100),
     (try_end),
     (overlay_set_val, reg2, reg8),
     (assign, "$g_presentation_obj_30", reg2),
@@ -37128,8 +37128,9 @@ presentations = [
             (assign, "$temp4_1", 3),
             (assign, "$g_next_menu", "mnu_barracks"),
         (try_end),
-        (start_presentation, "$g_presentation_next_presentation"),
         (call_script, "script_finish_customizing", "$temp_troop"),
+        (call_script, "script_reload_custom_troops"),
+        (start_presentation, "$g_presentation_next_presentation"),
         # (change_screen_return),
 		(else_try),
         (eq, ":object", "$g_presentation_obj_name_kingdom_2"),
@@ -37368,6 +37369,7 @@ presentations = [
 
                     #adding new item
 
+                    (store_add, ":inventory_troop", "$temp_troop", 1),
                     (val_max, "$temp4_1", 0),
                     (troop_add_item, ":inventory_troop", "$current_item", "$temp4_1"),
                     (troop_add_item, "$temp_troop", "$current_item", "$temp4_1"),
@@ -37411,8 +37413,9 @@ presentations = [
 
     (try_begin),
         (key_clicked, key_escape),
-        (start_presentation, "$g_presentation_next_presentation"),
         (call_script, "script_finish_customizing", "$temp_troop"),
+        (call_script, "script_reload_custom_troops"),
+        (start_presentation, "$g_presentation_next_presentation"),
         # (change_screen_return),
         # (jump_to_menu, "$g_next_menu"),
         # (presentation_set_duration, 0),
@@ -37583,6 +37586,7 @@ presentations = [
   (ti_on_presentation_run, [
     (try_begin),
         (key_clicked, key_escape),
+        (call_script, "script_reload_custom_troops"),
         (presentation_set_duration, 0),
         (jump_to_menu, "$g_next_menu"),
     (try_end),
@@ -37606,6 +37610,7 @@ presentations = [
         (try_end),
     (else_try),
         (eq,":object","$g_presentation_obj_12"),
+        (call_script, "script_reload_custom_troops"),
         (presentation_set_duration, 0),
         (jump_to_menu, "$g_next_menu"),
     (else_try),

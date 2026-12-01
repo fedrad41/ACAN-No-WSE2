@@ -169,7 +169,7 @@ scripts_hardcoded = [
     (assign,"$g_nino_varon",0),##the children of the player
     (assign,"$g_nina_chica",0),
     (assign, "$g_spouse_embarazada", 0), #spouse prego
-    (troop_set_slot, "trp_global_variables", g_1158_battle_size, 500),
+    (troop_set_slot, "trp_global_variables", g_1158_battle_size, 100),
 
     (assign, "$first_time", 0),	#squelch compiler warnings
 
@@ -2122,6 +2122,8 @@ scripts_hardcoded = [
 # OUTPUT:
 # none
 ("game_quick_start",[
+    (call_script, "script_init_item_stats_1158"),
+    (troop_set_slot, "trp_global_variables", g_1158_battle_size, 100),
     (set_shader_param_float, "@vSeason", 0),
     (set_fixed_point_multiplier,1),
     (assign, "$wind_power", 1), #value in range of 0 (no wind) to 3 (extreme wind)

@@ -365,6 +365,51 @@ poisoned_arrows_damage = (6, 0, 0, [],[
 
 # WSE2 chariot_triggers removed for vanilla Warband 1.158 compatibility.
 
+# 1.158: enforce tf_guarantee_polearm (0x08000000, added in 1.168/VC and ignored by 1.158)
+# Attached at bottom of file to all non-arena, non-unarmed/cutscene mission templates.
+guarantee_polearm_1158_trigger = (
+  ti_on_agent_spawn, 0, 0, [], [
+    (store_trigger_param_1, ":agent"),
+    (agent_is_active, ":agent"),
+    (agent_is_human, ":agent"),
+    (agent_is_alive, ":agent"),
+    (get_player_agent_no, ":player_agent"),
+    (neq, ":agent", ":player_agent"),
+    (agent_get_troop_id, ":troop_id", ":agent"),
+    (neg|troop_is_hero, ":troop_id"),
+    (troop_get_slot, ":polearm", ":troop_id", slot_troop_1158_polearm),
+    (gt, ":polearm", 0),
+    (assign, ":has_polearm", 0),
+    (assign, ":has_any_weapon", 0),
+    (assign, ":has_empty_slot", 0),
+    (try_for_range, ":slot", ek_item_0, ek_item_3 + 1),
+      (agent_get_item_slot, ":item_id", ":agent", ":slot"),
+      (try_begin),
+        (le, ":item_id", 0),
+        (assign, ":has_empty_slot", 1),
+      (else_try),
+        (assign, ":has_any_weapon", 1),
+        (item_get_type, ":item_type", ":item_id"),
+        (eq, ":item_type", itp_type_polearm),
+        (assign, ":has_polearm", 1),
+      (try_end),
+    (try_end),
+    (eq, ":has_polearm", 0),
+    (eq, ":has_any_weapon", 1),
+    (try_begin),
+      (eq, ":has_empty_slot", 0),
+      (agent_get_item_slot, ":drop_item", ":agent", ek_item_3),
+      (gt, ":drop_item", 0),
+      (agent_unequip_item, ":agent", ":drop_item"),
+    (try_end),
+    (agent_equip_item, ":agent", ":polearm"),
+    (try_begin),
+      (eq, ":polearm", "itm_battle_standard"),
+      (agent_set_wielded_item, ":agent", ":polearm"),
+    (try_end),
+  ]
+)
+
 global_common_triggers = [
   # 1.158: reset map-return flag whenever entering any mission so simple_triggers runs map-return logic
   (ti_before_mission_start, 0, 0, [], [
@@ -2026,15 +2071,31 @@ weather = [
     (try_begin),
       (store_time_of_day, ":day_time"),
       (is_between, ":day_time", 7, 18),
+      (get_global_cloud_amount, ":cloud_amount"),
+      (lt, ":cloud_amount", 75), # skip overcast/rain/thunderstorm skyboxes
       (init_position, pos1),
-      (position_set_x, pos1, 250),
-      (position_set_y, pos1, 230),
-      (position_set_z, pos1, 165),
+      (try_begin),
+        (ge, ":cloud_amount", 40), # softer overcast RGB baseline
+        (position_set_x, pos1, 180),
+        (position_set_y, pos1, 185),
+        (position_set_z, pos1, 175),
+      (else_try),
+        (position_set_x, pos1, 250),
+        (position_set_y, pos1, 230),
+        (position_set_z, pos1, 165),
+      (try_end),
       (call_script, "script_calculate_season_light"),
       (set_startup_sun_light, reg1, reg2, reg3),
-      (position_set_x, pos1, 10),
-      (position_set_y, pos1, 14),
-      (position_set_z, pos1, 20),
+      (try_begin),
+        (ge, ":cloud_amount", 40),
+        (position_set_x, pos1, 18),
+        (position_set_y, pos1, 20),
+        (position_set_z, pos1, 22),
+      (else_try),
+        (position_set_x, pos1, 10),
+        (position_set_y, pos1, 14),
+        (position_set_z, pos1, 20),
+      (try_end),
       (call_script, "script_calculate_season_light"),
       (set_startup_ambient_light, reg1, reg2, reg3),
       (ge, "$cheat_mode", 1),
@@ -2095,7 +2156,7 @@ wounds_vc = (ti_on_agent_hit, 0, 0, [],[
     (val_add, "$wounded_today", 1),
     # (val_add, "$total_wounds_ever", 1),
 
-    # 1. Penalty (1.158: world-Z hit height diff in cm; -90cm if mounted)
+    # 1. Penalty (1.158: world-Z hit height diff in cm; -90cm if mounted, +40cm if crouching)
     (set_fixed_point_multiplier, 100),
     (position_get_z, ":hit_z", pos0),
     (agent_get_position, pos62, ":inflicted_agent_id"),
@@ -2105,6 +2166,10 @@ wounds_vc = (ti_on_agent_hit, 0, 0, [],[
       (agent_get_horse, ":victim_horse", ":inflicted_agent_id"),
       (ge, ":victim_horse", 0),
       (val_sub, ":hit_height", 90),
+    (else_try),
+      (agent_get_crouch_mode, ":crouched", ":inflicted_agent_id"),
+      (eq, ":crouched", 1),
+      (val_add, ":hit_height", 40),
     (try_end),
     (try_begin),
       (ge, ":hit_height", 145), # head/face
@@ -4150,10 +4215,19 @@ jacobhinds_ranged_melee_morale_penalty = (
 
 			(agent_get_simple_behavior, ":behaviour", ":agent_no"),
 			(eq, ":behaviour", aisb_melee),
-			(call_script, "script_agent_find_nearest_enemy_1158", ":agent_no", 0),
-			(assign, ":enemy_agent", reg0),
+			# 1.158: O(1) lookup via cached slot_agent_nearest_enemy_agent (avoids O(N^2) nested scan)
+			(agent_get_slot, ":enemy_agent", ":agent_no", slot_agent_nearest_enemy_agent),
 			(ge, ":enemy_agent", 0),
+			(agent_is_active, ":enemy_agent"),
+			(agent_is_alive, ":enemy_agent"),
+			(agent_get_team, ":my_team", ":agent_no"),
+			(agent_get_team, ":enemy_team", ":enemy_agent"),
+			(teams_are_enemies, ":my_team", ":enemy_team"),
 			(agent_slot_eq, ":enemy_agent", slot_agent_is_running_away, 0),
+			(agent_get_position, pos60, ":agent_no"),
+			(agent_get_position, pos61, ":enemy_agent"),
+			(get_distance_between_positions_in_meters, ":enemy_dist", pos60, pos61),
+			(le, ":enemy_dist", 20),
 
 			#closer ranks means less morale shock
 			(agent_get_slot, ":rank_depth", ":agent_no", slot_agent_rank_closeness),
@@ -5646,7 +5720,7 @@ realistic_wounding = (ti_on_agent_hit, 0, 0, [],[
       (val_div, ":inflicted_damage", 3),
     (try_end),
 
-    # 1.158: headshot approximation via world-Z hit height diff in cm (-90cm if mounted)
+    # 1.158: headshot approximation via world-Z hit height diff in cm (-90cm if mounted, +40cm if crouching)
     (try_begin),
       (agent_is_active, ":inflicted_agent_id"),
       (agent_is_human, ":inflicted_agent_id"),
@@ -5659,6 +5733,10 @@ realistic_wounding = (ti_on_agent_hit, 0, 0, [],[
         (agent_get_horse, ":victim_horse", ":inflicted_agent_id"),
         (ge, ":victim_horse", 0),
         (val_sub, ":hit_height", 90),
+      (else_try),
+        (agent_get_crouch_mode, ":crouched", ":inflicted_agent_id"),
+        (eq, ":crouched", 1),
+        (val_add, ":hit_height", 40),
       (try_end),
       (ge, ":hit_height", 145),
       (val_mul, ":inflicted_damage", 2),
@@ -30190,7 +30268,7 @@ mission_templates = [
                   (eq, ":troop", "$temp4"),
                   (agent_set_slot, ":agent", slot_agent_is_in_scripted_mode, 1),
                   (agent_get_position, pos10, ":agent"),
-                  (agent_set_scripted_destination, ":agent", pos10, 0, 0),
+                  (agent_set_scripted_destination, ":agent", pos10, 0),
               (else_try),
                   (agent_set_division, ":agent", sdt_bodyguard),
               (try_end),
@@ -32099,7 +32177,7 @@ mission_templates = [
         (agent_clear_scripted_mode, "$g_belligerent_drunk_leaving"),
         (set_fixed_point_multiplier, 100),
         (entry_point_get_position, pos50, 18),
-        (agent_set_scripted_destination, "$g_belligerent_drunk_leaving", pos50, 0, 1),
+        (agent_set_scripted_destination, "$g_belligerent_drunk_leaving", pos50, 0),
         (display_message, "@Follow him.", message_alert),
 
         (assign, "$temp2", 2),
@@ -32115,7 +32193,7 @@ mission_templates = [
         (agent_clear_scripted_mode, "$g_belligerent_drunk_leaving"),
         (set_fixed_point_multiplier, 100),
         (entry_point_get_position, pos50, 2),
-        (agent_set_scripted_destination, "$g_belligerent_drunk_leaving", pos50, 0, 1),
+        (agent_set_scripted_destination, "$g_belligerent_drunk_leaving", pos50, 0),
         (display_message, "@Follow him.", message_alert),
 
         (assign, "$temp2", 4),
@@ -33775,6 +33853,31 @@ import os
 # absolute path. Use basename to detect the compiler invocation reliably.
 if os.path.basename(getattr(__main__, '__file__', '')) == 'compile.py':
   # print("Added global common triggers to mission templates")
+  _polearm_skip_missions = set([
+    "arena_melee_fight",
+    "arena_melee_fight_barbarian",
+    "arena_challenge_fight",
+    "duel_with_lord",
+    "village_training",
+    "training_ground_trainer_training",
+    "training_ground_training",
+    "tutorial_training_ground",
+    "freelancer_task_training",
+    "first_training",
+    "training_centurio",
+    "pygmachia",
+    "horse_racing",
+    "spear_throwing",
+    "baths",
+    "toiletboys",
+    "orgie",
+    "wedding",
+    "senate_meeting",
+    "senate_cuttscene",
+    "palace_nero_play",
+    "visit_bedroom",
+    "visit_bedroom_augusta",
+  ])
   for mission in mission_templates:
     # mission[5] is expected to be the triggers list for the mission template.
     if len(mission) <= 5:
@@ -33792,3 +33895,5 @@ if os.path.basename(getattr(__main__, '__file__', '')) == 'compile.py':
         trg_list.append(global_common_triggers)
     else:
       trg_list.append(global_common_triggers)
+    if not (mission[1] & mtf_arena_fight) and mission[0] not in _polearm_skip_missions:
+      trg_list.append(guarantee_polearm_1158_trigger)

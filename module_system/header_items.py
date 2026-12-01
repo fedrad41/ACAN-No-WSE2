@@ -90,13 +90,16 @@ itp_covers_beard             = 0x0000001000000000    #remove beard mesh
 itp_no_pick_up_from_ground   = 0x0000002000000000
 itp_can_knock_down           = 0x0000004000000000
 itp_covers_hair              = 0x0000008000000000    #remove hair mesh for armors only
-itp_force_show_body          = 0x0000010000000000 # forces showing body (works on body armor items)
-itp_force_show_left_hand     = 0x0000020000000000 # forces showing left hand (works on hand armor items)
+# Warband 1.158 does NOT support post-1.161/VC itp_force_show_* flags (bits 40-42).
+# Bare limbs and hands are instead baked statically into item BRF multimeshes
+# via tools/generate_1158_limbs_brf.py.
+#itp_force_show_body          = 0x0000010000000000 # unsupported on Warband 1.158
+#itp_force_show_left_hand     = 0x0000020000000000 # unsupported on Warband 1.158
 
 ##Nero: I tried this, but didnt work
 #itp_force_show_left_leg      = 0x0000030000000000 # forces showing left hand (works on hand armor items)
 
-itp_force_show_right_hand    = 0x0000040000000000 # forces showing right hand (works on hand armor items)
+#itp_force_show_right_hand    = 0x0000040000000000 # unsupported on Warband 1.158
 
 ##Nero: I tried this, but didnt work
 #itp_force_show_right_leg     = 0x0000050000000000 # forces showing right hand (works on hand armor items)

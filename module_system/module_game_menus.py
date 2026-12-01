@@ -36476,7 +36476,7 @@ game_menus = [
    +"^^You have arrived just in time for the opening ceremony. A man you recognize as the organizer, Eystachus, steps forward to address the roaring crowd:"
    +"^'Citizens and travelers! The day has arrived! In the coming days, these sacred grounds will witness contests of supreme strength and skill! The finest athletes shall compete not for gold, but for something far greater: immortal glory and a wreath of sacred olive!'"
    +"^^Do you have the will to test your mettle against these champions? The games will last one week, with a new discipline each day. The schedule is as follows:"
-   +"^- Spear Throwing^- Discus Throw^Chariot Race^- Horse Race^- Mule Race^- Foot Race (in Tunic)^- Hoplitodromos (Foot Race in Full Armor)"
+   +"^- Spear Throwing^- Discus Throw^- Hippodrome Grand Heat^- Horse Race^- Mule Race^- Foot Race (in Tunic)^- Hoplitodromos (Foot Race in Full Armor)"
    +"^^The athlete who proves their supremacy by securing the most victories shall be crowned this Olympiad's champion!",
   "none",[
     (set_background_mesh, "mesh_pic_orgie"),
@@ -60242,7 +60242,7 @@ It is said, that she lives now together with the goat.",
         (troop_get_slot, ":size", "trp_global_variables", g_1158_battle_size),
         (try_begin),
             (le, ":size", 0),
-            (assign, ":size", 500),
+            (assign, ":size", 100),
         (try_end),
 
         (store_mul, ":number", 400, ":size"),
@@ -60250,6 +60250,7 @@ It is said, that she lives now together with the goat.",
         (val_add, ":number", 100),
 
         (val_div, ":number", 8),
+        (val_min, ":number", 18), # 1.158: clamp per-slot spawn count so 32-bit engine never OOMs/lags
 
         (set_visitor, 1, "trp_player"),
         (set_visitor, 2, "trp_kingdom_13_lord"),

@@ -25000,7 +25000,7 @@ scripts = scripts_hardcoded + [
                 (agent_set_slot, ":agent_no", slot_agent_is_in_scripted_mode, 0),
             (else_try),
                 (agent_slot_eq, ":agent_no", slot_agent_is_in_scripted_mode, 0),
-                (agent_set_scripted_destination, ":agent_no", pos1, 0, 0),
+                (agent_set_scripted_destination, ":agent_no", pos1, 0),
                 (agent_set_slot, ":agent_no", slot_agent_is_in_scripted_mode, 1),
                 # (str_store_troop_name, s1, ":agent_troop"),
                 # (assign, reg0, ":agent_no"),
@@ -25083,7 +25083,7 @@ scripts = scripts_hardcoded + [
                 (agent_set_slot, ":agent_no", slot_agent_is_in_scripted_mode, 0),
             (else_try),
                 (agent_slot_eq, ":agent_no", slot_agent_is_in_scripted_mode, 0),
-                (agent_set_scripted_destination, ":agent_no", pos1, 0, 0),
+                (agent_set_scripted_destination, ":agent_no", pos1, 0),
                 (agent_set_slot, ":agent_no", slot_agent_is_in_scripted_mode, 1),
                 # (str_store_troop_name, s1, ":agent_troop"),
                 # (assign, reg0, ":agent_no"),
@@ -40030,7 +40030,8 @@ scripts = scripts_hardcoded + [
 
 	(troop_set_slot, ":troop_no", slot_troop_age, ":age"),
 	# (troop_set_slot, ":troop_no", slot_troop_age_appearance, ":appearance"),
-	(troop_set_age, ":troop_no", ":appearance"),
+	# Disabled for Warband 1.158: troop_set_age resets hair to 0 (bald) without 1.161+ face_keys_get/set_hair.
+	# (troop_set_age, ":troop_no", ":appearance"),
   #(try_end),
 ]),
 
@@ -56321,7 +56322,11 @@ scripts = scripts_hardcoded + [
         (try_end),
       (try_end),
 
+      (store_mission_timer_a, ":tick_mod"),
+      (val_mod, ":tick_mod", 3),
+
       (try_for_agents, ":cur_agent"),
+        (agent_get_slot, ":cached_enemy", ":cur_agent", slot_agent_nearest_enemy_agent),
         (agent_set_slot, ":cur_agent", slot_agent_nearest_enemy_agent, -1),
 
         (agent_is_alive, ":cur_agent"),
@@ -56620,16 +56625,34 @@ scripts = scripts_hardcoded + [
           (team_set_slot, ":bgteam", slot_team_num_infantry, ":value"),
         (try_end),
 
-        #find nearest enemy agent
-        (call_script, "script_agent_find_nearest_enemy_1158", ":cur_agent", 1),
-        (agent_set_slot, ":cur_agent", slot_agent_nearest_enemy_agent, reg0),
+        #find nearest enemy agent (staggered 1/3 per tick for 1.158 perf; always refresh if cached enemy is invalid/dead/routing)
+        (assign, ":closest_enemy", -1),
+        (assign, ":closest_distance", -1),
+        (store_mod, ":agent_mod", ":cur_agent", 3),
+        (try_begin),
+          (neq, ":agent_mod", ":tick_mod"),
+          (ge, ":cached_enemy", 0),
+          (neq, ":cached_enemy", ":cur_agent"),
+          (agent_is_active, ":cached_enemy"),
+          (agent_is_alive, ":cached_enemy"),
+          (agent_is_human, ":cached_enemy"),
+          (agent_slot_eq, ":cached_enemy", slot_agent_is_running_away, 0),
+          (agent_get_team, ":my_team", ":cur_agent"),
+          (agent_get_team, ":enemy_team", ":cached_enemy"),
+          (teams_are_enemies, ":my_team", ":enemy_team"),
+          (assign, ":closest_enemy", ":cached_enemy"),
+          (agent_get_position, pos0, ":closest_enemy"),
+          (get_distance_between_positions, ":closest_distance", pos0, pos1),
+        (else_try),
+          (call_script, "script_agent_find_nearest_enemy_1158", ":cur_agent", 1),
+          (assign, ":closest_enemy", reg0),
+          (assign, ":closest_distance", reg2),
+        (try_end),
+        (agent_set_slot, ":cur_agent", slot_agent_nearest_enemy_agent, ":closest_enemy"),
 
         #exploit closest agent data
         (try_begin),
-          (agent_get_slot, ":closest_enemy", ":cur_agent", slot_agent_nearest_enemy_agent),
           (neq, ":closest_enemy", -1),
-          (agent_get_position, pos0, ":closest_enemy"),
-          (get_distance_between_positions, ":closest_distance", pos0, pos1),
 
           #check target of AI agent behavior
           (try_begin),
@@ -56638,11 +56661,12 @@ scripts = scripts_hardcoded + [
             (agent_ai_get_behavior_target, ":cur_targeted_agent", ":cur_agent"),
             (neq, ":closest_enemy", ":cur_targeted_agent"),
 
+            (lt, ":closest_distance", 2000),	#Assuming rethink is expensive, don't bother beyond 20m
+
+            (agent_get_position, pos0, ":closest_enemy"),
             (this_or_next | neg | agent_is_non_player, ":closest_enemy"),	#AI can always sense player behind them (balancing factor, dedicated to
             #Idibil)
             (neg | position_is_behind_position, pos0, pos1),
-
-            (lt, ":closest_distance", 2000),	#Assuming rethink is expensive, don't bother beyond 20m
 
             (store_add, ":slot", slot_team_d0_formation, ":bgdivision"),
             (team_get_slot, ":value", ":bgteam", ":slot"),
@@ -63466,34 +63490,73 @@ scripts = scripts_hardcoded + [
         (eq,":horse",-1),#not on horse
         (agent_get_wielded_item,":item",":agent",1),
         (gt,":item",0),#has shield
+
+        # O(1) probability pre-roll before any enemy scan (1.158 perf)
+        (store_random_in_range,":r",0,50),
+        (lt,":r",25),
+
         (agent_get_team,":team",":agent"),
         (agent_get_position,pos1,":agent"),
 
-        (assign,":enemies_close",0),
-        (assign,":enemies_in_range",0),
-        (try_for_agents,":i"),
-          (neq,":i",":agent"),
-          (agent_is_alive,":i"),
-          (agent_is_human,":i"),
-          (agent_get_team,":i_team",":i"),
-          (teams_are_enemies,":team",":i_team"),
-          (agent_get_horse,":horse",":i"),
-          (eq,":horse",-1),#not on horse
-          (agent_get_position,pos2,":i"),
-          (neg|position_is_behind_position,pos2,pos1),
-          (get_distance_between_positions,":dist",pos1,pos2),
-          (lt,":dist",200),
-          (val_add,":enemies_close",1),
-          (lt,":dist",140),
-          (val_add,":enemies_in_range",1),
+        # O(1) check via cached slot_agent_nearest_enemy_agent first
+        (assign,":do_scan",1),
+        (assign,":do_bash",0),
+        (agent_get_slot,":nearest_enemy",":agent",slot_agent_nearest_enemy_agent),
+        (try_begin),
+          (ge,":nearest_enemy",0),
+          (neq,":nearest_enemy",":agent"),
+          (agent_is_active,":nearest_enemy"),
+          (agent_is_alive,":nearest_enemy"),
+          (agent_is_human,":nearest_enemy"),
+          (agent_get_team,":n_team",":nearest_enemy"),
+          (teams_are_enemies,":team",":n_team"),
+          (agent_get_position,pos2,":nearest_enemy"),
+          (get_distance_between_positions,":n_dist",pos1,pos2),
+          (try_begin),
+            (ge,":n_dist",350),
+            (assign,":do_scan",0),# nearest enemy too far to bash
+          (else_try),
+            (lt,":n_dist",140),
+            (agent_get_horse,":n_horse",":nearest_enemy"),
+            (eq,":n_horse",-1),
+            (neg|position_is_behind_position,pos2,pos1),
+            (assign,":do_scan",0),
+            (try_begin),
+              (lt,":r",16),
+              (assign,":do_bash",1),
+            (try_end),
+          (try_end),
         (try_end),
-        (gt,":enemies_in_range",0),
-        (val_add,":enemies_in_range",":enemies_close"),
-        (val_mul,":enemies_in_range",3),
-        (val_add,":enemies_in_range",7),
 
-        (store_random_in_range,":r",0,50),
-        (lt,":r",":enemies_in_range"),
+        (try_begin),
+          (eq,":do_scan",1),
+          (assign,":enemies_close",0),
+          (assign,":enemies_in_range",0),
+          (try_for_agents,":i"),
+            (neq,":i",":agent"),
+            (agent_is_alive,":i"),
+            (agent_is_human,":i"),
+            (agent_get_team,":i_team",":i"),
+            (teams_are_enemies,":team",":i_team"),
+            (agent_get_horse,":horse",":i"),
+            (eq,":horse",-1),#not on horse
+            (agent_get_position,pos2,":i"),
+            (neg|position_is_behind_position,pos2,pos1),
+            (get_distance_between_positions,":dist",pos1,pos2),
+            (lt,":dist",200),
+            (val_add,":enemies_close",1),
+            (lt,":dist",140),
+            (val_add,":enemies_in_range",1),
+          (try_end),
+          (gt,":enemies_in_range",0),
+          (val_add,":enemies_in_range",":enemies_close"),
+          (val_mul,":enemies_in_range",3),
+          (val_add,":enemies_in_range",7),
+          (lt,":r",":enemies_in_range"),
+          (assign,":do_bash",1),
+        (try_end),
+
+        (eq,":do_bash",1),
         (call_script,"script_shield_bash_script",1,":agent"),
       (try_end),
   ]),
@@ -63941,8 +64004,8 @@ scripts = scripts_hardcoded + [
 ("current_battle_size", [
     (troop_get_slot, reg0, "trp_global_variables", g_1158_battle_size),
     (try_begin),
-        (le, reg0, 0),
-        (assign, reg0, 500),
+        (lt, reg0, 0),
+        (assign, reg0, 100),
     (try_end),
     (val_mul, reg0, 700),
     (val_div, reg0, 1000),
@@ -70466,7 +70529,7 @@ scripts = scripts_hardcoded + [
                 (call_script, "script_cf_item_has_property_1158", ":body", itp1158_replaces_helm),
                 (agent_get_item_slot,":helm",":agent",ek_head),
                 (gt, ":helm", itm_no_item),
-                (agent_unequip_item, ":agent", ":helm", ek_head),
+                (agent_unequip_item, ":agent", ":helm"),
                 (agent_get_troop_id, ":troop_no", ":agent"),
                 (this_or_next|eq, ":troop_no", "trp_player"),
                 (is_between, ":troop_no", companions_begin, companions_end),
@@ -91605,290 +91668,12 @@ scripts = scripts_hardcoded + [
     (try_end),
 ]),
 
-#script_chariot_trigger
-("chariot_trigger", [
-    (store_script_param, ":scene_prop", 1),
-    (try_begin),
-        (scene_prop_get_num_instances, ":number_chariots", ":scene_prop"),
-        (ge, ":number_chariots", 1),
-        (set_fixed_point_multiplier, 1000),
-        (try_for_range, ":dummy", 0, ":number_chariots"),
-            (scene_prop_get_instance, ":scene_prop_id", ":scene_prop", ":dummy"),
-            (prop_instance_is_valid, ":scene_prop_id"),#valid
-            (neg|scene_prop_slot_eq, ":scene_prop_id", slot_scene_prop_moving, prop_disabled),#not disable
-
-            (scene_prop_get_slot, ":horse", ":scene_prop_id", slot_attached_horse),
-
-            (try_begin),
-                (gt, ":horse", -1),
-                (agent_is_active, ":horse"),#valid
-                (agent_is_alive, ":horse"),
-
-                # use running away to force dismount for player
-                (try_begin),
-                    (agent_slot_eq, ":horse", slot_agent_is_running_away, 1),
-                    (agent_stop_running_away, ":horse"),
-                    (agent_set_slot, ":horse", slot_agent_is_running_away, 0),
-                (try_end),
-
-                (init_position, pos10),
-                (agent_get_speed, pos10, ":horse"),
-                (position_get_x, ":x", pos10),
-                (position_get_y, ":y", pos10),
-                (position_get_z, ":z", pos10),
-                (agent_get_rider, ":rider", ":horse"),
-
-                # init scene prop for first time
-                (try_begin),
-                    (scene_prop_slot_eq, ":scene_prop_id", slot_scene_prop_init, 1),
-                    (agent_is_active, ":rider"),
-                    (agent_is_alive, ":rider"),
-                    (agent_is_human, ":rider"),
-                    (agent_set_animation, ":rider", "anim_chariot_rider"),
-                    (try_begin),
-                        (neg|agent_is_non_player, ":rider"),
-                        (assign, "$g_player_chariot_agent", ":horse"),
-                        (display_message, "@Enable chariot camera."),
-                    (try_end),
-                    (scene_prop_set_slot, ":scene_prop_id", slot_scene_prop_init, 2),
-                (try_end),
-                # (assign, reg1, ":x"),
-                # (assign, reg2, ":y"),
-                # (assign, reg3, ":z"),
-                # (display_message, "@x {reg1}, y {reg2}, z {reg3}"),
-                # check damage if moving fast
-                (try_begin),
-                    (gt, ":y", 1000),
-                    (store_div, ":y_upper_bound", ":y", 1000),
-                    (store_random_in_range, ":damage", -3, ":y_upper_bound"),
-                    (agent_is_active, ":rider"),
-                    (agent_is_alive, ":rider"),
-                    (agent_is_human, ":rider"),
-                    (agent_get_troop_id, ":rider_troop", ":rider"),
-                    (store_skill_level, ":riding_skill", "skl_riding", ":rider_troop"),
-                    (val_sub, ":damage", ":riding_skill"),
-                    (ge, ":damage", 1),
-                    (prop_instance_receive_damage, ":scene_prop_id", ":rider", ":damage"),
-                    (try_begin),
-                        (neg|agent_is_non_player, ":rider"),
-                        (assign, reg10, ":damage"),
-                        (assign, reg11, ":y_upper_bound"),
-                        (assign, reg13, ":riding_skill"),
-                        (display_message, "@High speed damaged your chariot! (Damage: {reg10}, velocity: {reg11} m/s, skill: {reg13})", message_negative),
-                    (try_end),
-                (try_end),
-                # check crash with others
-                (try_begin),
-                    (this_or_next|gt, ":x", 2000),
-                    (this_or_next|gt, ":y", 2000),
-                    (gt, ":z", 2000),
-                    (call_script, "script_check_chariots_crashed", ":scene_prop_id"),
-                    (assign, ":crash_prop_id", reg0),
-                    (gt, ":crash_prop_id", -1),
-
-                    # (display_message, "@Apply crash effects", message_negative),
-
-                    (store_div, ":y_upper_bound", ":y", 1000),
-                    (val_add, ":y_upper_bound", 1),
-
-                    (try_begin),
-                        (agent_is_active, ":rider"),
-                        (agent_is_alive, ":rider"),
-                        (agent_is_human, ":rider"),
-                        (agent_is_non_player, ":rider"),
-                        (this_or_next|eq, ":crash_prop_id", "spr_quadriga_chariot_destroyed"),
-                        (this_or_next|eq, ":crash_prop_id", "spr_basic_chariot_b_destroyed"),
-                        (eq, ":crash_prop_id", "spr_basic_chariot_destroyed"),
-                        (val_mul, ":y_upper_bound", 2),
-                        # (val_div, ":y_upper_bound", 2),
-                    (else_try),
-                        (this_or_next|eq, ":crash_prop_id", "spr_quadriga_chariot_destroyed"),
-                        (this_or_next|eq, ":crash_prop_id", "spr_basic_chariot_b_destroyed"),
-                        (eq, ":crash_prop_id", "spr_basic_chariot_destroyed"),
-                        (val_mul, ":y_upper_bound", 3),
-                    (else_try),
-                        (val_mul, ":y_upper_bound", 4),
-                    (try_end),
-                    (store_random_in_range, ":damage", 1, ":y_upper_bound"),
-
-                    (prop_instance_receive_damage, ":scene_prop_id", ":rider", ":damage"),
-
-                    (prop_instance_get_position, pos47, ":scene_prop_id"),
-                    (particle_system_burst, "psys_dummy_smoke_big", pos47, 3),
-                    (particle_system_burst, "psys_dummy_straw_big", pos47, 10),
-                    (play_sound_at_position, "snd_dummy_destroyed", pos47),
-
-                    (try_begin),
-                        (agent_is_active, ":rider"),
-                        (agent_is_alive, ":rider"),
-                        (agent_is_human, ":rider"),
-                        (neg|agent_is_non_player, ":rider"),
-                        (assign, reg10, ":damage"),
-                        (display_message, "@Chariot crashed and got damaged! (Damage: {reg10})", message_negative),
-                    (try_end),
-                (try_end),
-                # animation for wheel
-                (try_begin),#forwards
-                    (this_or_next|scene_prop_slot_eq, ":scene_prop_id", slot_scene_prop_moving, prop_moving_backward),
-                    (scene_prop_slot_eq, ":scene_prop_id", slot_scene_prop_moving, prop_not_moving),
-                    (this_or_next|gt, ":x", 0),
-                    (this_or_next|gt, ":y", 0),
-                    (gt, ":z", 0),
-                    (scene_prop_set_slot, ":scene_prop_id", slot_scene_prop_moving, prop_moving_forward),
-                    (prop_instance_play_sound, ":scene_prop_id", "snd_chariot", sf_looping),
-                (else_try),#backwards
-                    (this_or_next|scene_prop_slot_eq, ":scene_prop_id", slot_scene_prop_moving, prop_moving_forward),
-                    (scene_prop_slot_eq, ":scene_prop_id", slot_scene_prop_moving, prop_not_moving),
-                    (lt, ":y", 0),
-                    (scene_prop_set_slot, ":scene_prop_id", slot_scene_prop_moving, prop_moving_backward),
-                    (prop_instance_play_sound, ":scene_prop_id", "snd_chariot", sf_looping),
-                (else_try),#standing
-                    (this_or_next|scene_prop_slot_eq, ":scene_prop_id", slot_scene_prop_moving, prop_moving_backward),
-                    (scene_prop_slot_eq, ":scene_prop_id", slot_scene_prop_moving, prop_moving_forward),
-                    (eq, ":x", 0),
-                    (eq, ":y", 0),
-                    (eq, ":z", 0),
-                    (scene_prop_set_slot, ":scene_prop_id", slot_scene_prop_moving, prop_not_moving),
-                    (prop_instance_stop_sound, ":scene_prop_id"),
-                (try_end),
-            (else_try),#stop the animation of horse if it is dead
-                (scene_prop_set_slot, ":scene_prop_id", slot_scene_prop_moving, prop_disabled),#disable
-                (prop_instance_stop_sound, ":scene_prop_id"),
-            (try_end),
-        (try_end),
-    (try_end),
-]),
-#script_chariot_on_destruction
-("chariot_on_destruction", [
-    (store_script_param, ":scene_prop_destroyed", 1),
-    (store_trigger_param_1, ":scene_prop_id"),
-
-    (prop_instance_stop_sound, ":scene_prop_id"),
-
-    (prop_instance_get_position, pos40, ":scene_prop_id"),
-    (play_sound_at_position, "snd_dummy_destroyed", pos40),
-
-    (particle_system_burst, "psys_dummy_smoke_big", pos40, 100),
-    (particle_system_burst, "psys_dummy_straw_big", pos40, 100),
-
-    (scene_prop_get_slot, ":horse", ":scene_prop_id", slot_attached_horse),
-    (try_begin),
-        (gt, ":horse", -1),
-        (agent_is_active, ":horse"),
-        (agent_is_alive, ":horse"),
-
-        (agent_set_attached_scene_prop, ":horse", -1),
-
-        (agent_get_rider, ":rider", ":horse"),
-
-        (try_begin),
-            (agent_is_active, ":rider"),
-            (agent_is_alive, ":rider"),
-            # (agent_deliver_damage_to_agent, ":rider", ":rider", 1000, "itm_club"),
-            (agent_get_troop_id, ":troop", ":rider"),
-            (str_store_troop_name, s35, ":troop"),
-            (display_message, "@{s35}'s chariot broke!", color_terrible_news),
-            (try_begin),
-                (neg|agent_is_non_player, ":rider"),
-                (mission_cam_set_screen_color, 0x99660000),
-                (mission_cam_animate_to_screen_color, 0x00000000, 2),
-            (try_end),
-        (try_end),
-
-        (agent_deliver_damage_to_agent, ":horse", ":horse", 1500, "itm_caesars_sword"),
-        (agent_deliver_damage_to_agent, ":horse", ":horse", 1500, "itm_caesars_sword"),
-        (agent_deliver_damage_to_agent, ":horse", ":horse", 1500, "itm_caesars_sword"),
-        (agent_deliver_damage_to_agent, ":horse", ":horse", 1500, "itm_caesars_sword"),
-
-        (prop_instance_get_position, pos47, ":scene_prop_id"),
-        (set_spawn_position, pos47),
-        (spawn_scene_prop, ":scene_prop_destroyed"),
-    (try_end),
-]),
-
-# script_check_chariots_crashed
-# Checks if a given chariot prop has crashed into another chariot.
-("check_chariots_crashed",[
-    (store_script_param, ":chariot_instance", 1),
-    (set_fixed_point_multiplier, 1000),
-
-    (store_mission_timer_a, ":cur_timer"),
-    (scene_prop_get_slot, ":last_crash", ":chariot_instance", scene_prop_timer),
-    # (assign, reg11, ":cur_timer"),
-    # (assign, reg10, ":last_crash"),
-    # (assign, reg12, ":chariot_instance"),
-    # (display_message, "@Check chariot {reg12} cur time {reg11} last crash at {reg10}"),
-
-    (assign, ":crash_prop_id", -1), # Default to no crash
-    (val_sub, ":cur_timer", ":last_crash"),
-    (try_begin),
-        (gt, ":cur_timer", 3),
-
-        (init_position, pos21),
-        (prop_instance_get_position, pos21, ":chariot_instance"), # My chariot's position
-
-        (troop_set_slot, "trp_temp_array_c", 1, "spr_basic_chariot"),
-        (troop_set_slot, "trp_temp_array_c", 2, "spr_basic_chariot_destroyed"),
-        (troop_set_slot, "trp_temp_array_c", 3, "spr_basic_chariot_b"),
-        (troop_set_slot, "trp_temp_array_c", 4, "spr_basic_chariot_b_destroyed"),
-        (troop_set_slot, "trp_temp_array_c", 5, "spr_quadriga_chariot"),
-        (troop_set_slot, "trp_temp_array_c", 6, "spr_quadriga_chariot_destroyed"),
-
-        (try_for_range, ":slot", 1, 7),
-            (eq, ":crash_prop_id", -1), # Default to no crash
-            (troop_get_slot, ":scene_prop_to_check", "trp_temp_array_c", ":slot"),
-            (scene_prop_get_num_instances, ":num_props", ":scene_prop_to_check"),
-            (ge, ":num_props", 1),
-
-            # (assign, reg10, ":num_props"),
-            # (assign, reg11, ":scene_prop_to_check"),
-            # (display_message, "@{reg10} props for {reg11}"),
-
-            (try_for_range, ":dummy", 0, ":num_props"),
-                (scene_prop_get_instance, ":other_prop_instance", ":scene_prop_to_check", ":dummy"),
-                (prop_instance_is_valid, ":other_prop_instance"),
-                (neq, ":other_prop_instance", ":chariot_instance"), # Don't check against myself
-
-                # (assign, reg11, ":scene_prop_to_check"),
-                # (assign, reg10, ":other_prop_instance"),
-                # (display_message, "@Check prop {reg11} instance {reg10}"),
-
-                # Get the position of the other chariot
-                (init_position, pos22),
-                (prop_instance_get_position, pos22, ":other_prop_instance"),
-
-                # Only cast a ray if they are reasonably close (e.g., less than 4 meters)
-                (get_distance_between_positions, ":distance", pos21, pos22),
-                # (assign, reg10, ":distance"),
-                # (display_message, "@Distance: {reg10}"),
-
-                (lt, ":distance", 395),
-
-                # (position_copy_rotation, pos22, pos21), # Orient the ray to point at the other chariot
-                # (display_message, "@Try to cast a ray"),
-                # (init_position, pos24), # This will receive the hit location
-                # (cast_ray, ":instance_hit", pos24, pos22, 500),
-                # (assign, reg10, ":instance_hit"),
-                # (try_begin),
-                #     (gt, ":instance_hit", -1),
-                #     (prop_instance_get_scene_prop_kind, reg11, ":instance_hit"),
-                # (else_try),
-                #     (assign, reg11, -1),
-                # (try_end),
-                # (display_message, "@instance_hit: {reg10}, prop id: {reg11}"),
-                # (eq, ":instance_hit", ":other_prop_instance"),
-                # (assign, ":num_props", -1),
-                (assign, ":crash_prop_id", ":scene_prop_to_check"),
-
-
-                (scene_prop_set_slot, ":chariot_instance", scene_prop_timer, ":cur_timer"),
-                # (assign, reg10, ":cur_timer"),
-                # (display_message, "@Crash detected at time {reg10}!"),
-            (try_end),
-        (try_end),
-    (try_end),
-    (assign, reg0, ":crash_prop_id"),
-]),
+#script_chariot_trigger (stubbed for vanilla Warband 1.158; WSE2 chariots removed)
+("chariot_trigger", []),
+#script_chariot_on_destruction (stubbed for vanilla Warband 1.158; WSE2 chariots removed)
+("chariot_on_destruction", []),
+#script_check_chariots_crashed (stubbed for vanilla Warband 1.158; WSE2 chariots removed)
+("check_chariots_crashed", []),
 ("init_chariot_item",[]),
 
 # script_cf_agent_can_wear_cloak

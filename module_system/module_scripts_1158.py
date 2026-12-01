@@ -6,8 +6,10 @@ from __future__ import absolute_import
 from header_common import *
 from header_operations import *
 from header_items import *
+from header_troops import tf_guarantee_polearm, tf_hero
 from module_constants import *
 from module_items import items as _acan_items
+from module_troops import troops as _acan_troops
 
 
 # Exact vanilla Mount & Blade: Warband 1.158 cumulative XP table (levels 1..62)
@@ -214,8 +216,37 @@ def _build_init_item_stats_scripts(chunk_size=250):
         part_idx += 1
 
     master_ops = [(call_script, "script_" + pname) for pname in part_names]
+    master_ops.append((call_script, "script_init_troop_polearms_1158"))
     master_ops.append((troop_set_slot, "trp_global_variables", g_1158_item_stats_inited, 1))
     return [("init_item_stats_1158", master_ops)] + part_scripts
+
+
+def _build_init_troop_polearms_script():
+    """Generate init_troop_polearms_1158 for Warband 1.158 tf_guarantee_polearm enforcement.
+
+    Warband 1.158 ignores the 1.168/VC tf_guarantee_polearm (0x08000000) troop flag.
+    For every non-hero troop with tf_guarantee_polearm and at least one itp_type_polearm
+    item in its inventory, store the first polearm item ID in slot_troop_1158_polearm so
+    ti_on_agent_spawn can guarantee it is equipped.
+    """
+    ops = []
+    num_items = len(_acan_items)
+    for trp in _acan_troops:
+        flags = trp[3]
+        if not (flags & tf_guarantee_polearm):
+            continue
+        if flags & tf_hero:
+            continue
+        first_polearm = None
+        for entry in trp[7]:
+            item_id = entry[0] if isinstance(entry, (tuple, list)) else entry
+            if isinstance(item_id, int) and 0 <= item_id < num_items:
+                if (_acan_items[item_id][3] & 0xFF) == itp_type_polearm:
+                    first_polearm = _acan_items[item_id][0]
+                    break
+        if first_polearm is not None:
+            ops.append((troop_set_slot, "trp_" + trp[0], slot_troop_1158_polearm, "itm_" + first_polearm))
+    return ("init_troop_polearms_1158", ops)
 
 
 def _build_level_boundary_ops():
@@ -258,7 +289,7 @@ def _build_level_boundary_ops():
     return ops
 
 
-scripts_1158 = _build_init_item_stats_scripts() + [
+scripts_1158 = _build_init_item_stats_scripts() + [_build_init_troop_polearms_script()] + [
 
     # script_item_has_property_1158
     # Non-failing replacement for (item_has_property, <item_id>, <prop>).

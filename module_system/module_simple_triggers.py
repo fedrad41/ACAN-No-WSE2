@@ -8529,61 +8529,12 @@ simple_triggers = [
 ]),
 
 (0.1,[
-    # 1.158: ensure item stat slots are populated on new games and loaded saves
-    (try_begin),
-        (troop_slot_eq, "trp_global_variables", g_1158_item_stats_inited, 0),
-        (call_script, "script_init_item_stats_1158"),
-    (try_end),
-
-    # 1.158: periodic lightweight seasonal shader refresh (covers save-game reloads on map)
+    # 1.158: periodic lightweight seasonal shader refresh & cheap idempotent map-return checks
+    # (runs after menu/dialog/presentation/trade -> map transitions as well as 3D missions;
+    # immediate post-mission & save-load checks run in the (0, [...]) trigger at end of file)
     (set_fixed_point_multiplier, 1),
     (set_shader_param_float, "@vSeason", "$shader_season"),
     (set_fixed_point_multiplier, 100),
-
-    # 1.158 replacement for ti_on_switch_to_map (reset to 0 in global_common_triggers ti_before_mission_start)
-    (try_begin),
-        (troop_slot_eq, "trp_global_variables", g_1158_on_map_ready, 0),
-        (troop_set_slot, "trp_global_variables", g_1158_on_map_ready, 1),
-        (call_script, "script_execude_debug_message", 136),
-
-    (try_begin),
-        (check_quest_active, "qst_blank_quest_19"), # main story
-        (neq, "$g_campaign_type", g_campaign_story_rome),
-        (display_message, "@ERROR: Campaign Type is not in Story Mode but main quest is active."),
-        (assign, "$g_campaign_type", g_campaign_story_rome),
-    (try_end),
-
-    (try_begin),
-        (faction_slot_eq, "fac_kingdom_7", slot_faction_icon, 0),
-        (call_script, "script_set_faction_icons"),
-    (try_end),
-    (try_begin),
-        (neq, "$g_corruption_check", ACAN_CORRUPT_SAVE_CHECK),
-        (jump_to_menu, "mnu_save_file_corrupted"),
-    (else_try),
-        (neg|troop_slot_eq, "trp_global_variables", g_corruption_check, ACAN_CORRUPT_SAVE_CHECK),
-        (jump_to_menu, "mnu_save_file_corrupted"),
-    (try_end),
-
-    # unnecessary and causes bugs
-    # (try_begin),
-    #     (neq, "$players_kingdom", "fac_kingdom_7"),
-    #     (ge, "$g_rank", 1),
-    #     (assign, "$g_rank", 0),#player is part of Roman faction as Lord
-    #     (display_log_message, "@You are no longer part of Rome and lost your rank."),
-    # (try_end),
-
-    #(faction_set_note_available, "fac_neutral", 0),##some bug which I don't know why it happens
-    (stop_all_sounds, 0), #to fix looping sounds not stopping
-    ##seasonal shader START
-    #shader
-    (set_fixed_point_multiplier, 1),
-    (set_shader_param_float, "@vSeason", "$shader_season"),
-    (set_fixed_point_multiplier, 100),
-    (try_begin),
-        (ge, "$cheat_mode", 1),
-        (display_message, "@Shaders set"),
-    (try_end),
 
     (try_for_range, ":item", legendary_items_begin, legendary_items_end),
         (item_slot_eq, ":item", slot_item_discovered, -1),
@@ -8598,11 +8549,10 @@ simple_triggers = [
         (call_script, "script_game_get_party_prisoner_limit", "p_main_party"),
         (assign, ":limit", reg0),
         (store_sub, ":too_many_prisoners", ":prisoners", ":limit"),
-        # (assign, reg22, ":prisoners"),
-        # (assign, reg23, ":limit"),
-        # (assign, reg24, ":too_many_prisoners"),
-        # (display_message, "@prisoners {reg22},limit {reg23},too_many_prisoners {reg24}"),
         (gt, ":too_many_prisoners", 0),
+        (store_num_regular_prisoners, ":regular_prisoners", "p_main_party"),
+        (gt, ":regular_prisoners", 0),
+        (val_min, ":too_many_prisoners", ":regular_prisoners"),
 
         (set_spawn_radius, 2),
         (call_script, "script_spawn_party","p_main_party","pt_looters_2"),
@@ -8624,72 +8574,17 @@ simple_triggers = [
         (try_end),
     (try_end),
 
-    (try_begin),#to fix an issue where parties are attached to main party after battle
-        (party_get_num_attached_parties, ":num_attached_parties",  "p_main_party"),
-        (ge, ":num_attached_parties", 1),
-        (try_for_range_backwards, ":attached_party_rank", 0, ":num_attached_parties"),
-            (party_get_attached_party_with_rank, ":attached_party", "p_main_party", ":attached_party_rank"),
-            (neg|party_slot_ge,":attached_party",slot_party_time_service,1),#not following player orders
-            #check for quests
-            (assign, ":c",0),
-            (try_begin),
-                (check_quest_active, "qst_grain_supply"),
-                (quest_slot_eq, "qst_grain_supply", slot_quest_current_state, 1),
-                (quest_slot_eq, "qst_grain_supply", slot_quest_target_party, ":attached_party"),
-                (assign, ":c",1),
-            (else_try),
-                (check_quest_active, "qst_escort_merchant_caravan"),
-                (quest_slot_eq, "qst_escort_merchant_caravan", slot_quest_current_state, 1),
-                (quest_slot_eq, "qst_escort_merchant_caravan", slot_quest_target_party, ":attached_party"),
-                (assign, ":c",1),
-            (else_try),#is companion raider party
-                (party_slot_eq, ":attached_party", slot_party_type, spt_companion_raider),
-                (assign, ":c",1),
-            (try_end),
-            (eq, ":c",0),
-            (party_detach, ":attached_party"),
-            (party_relocate_near_party, ":attached_party", "p_main_party", 1),
-            (party_set_slot,":attached_party",slot_party_time_service, -1),
-            (str_store_party_name, s22, ":attached_party"),
-            (display_message, "@{s22} has left your force.",message_alert),
-        (try_end),
-    (try_end),
-
-    (try_begin),#freelancer
-        # (check_quest_active, "qst_freelancing"),
-        (quest_slot_ge, "qst_freelancing", slot_quest_freelancer_event_2, 1),
-        (quest_set_slot, "qst_freelancing", slot_quest_freelancer_event_2, 0),
-    (try_end),
-    (try_begin),#freelancer
-        #(check_quest_active, "qst_freelancing"),
-        (quest_slot_ge, "qst_freelancing", slot_quest_freelancer_kill, 1),
-        (quest_set_slot, "qst_freelancing", slot_quest_freelancer_kill, 0),
-    (try_end),
-    (try_begin),##freelancer camera fix
+    (try_begin),##freelancer camera fix (menu/dialog -> map return when not already resting)
         (ge, "$enlisted_party", 1),
+        (map_free),
         (set_camera_follow_party, "$enlisted_party"),
-        # (enable_party, "p_main_party"),
-        # (party_relocate_near_party, "p_main_party","$enlisted_party", 1),
-        # (disable_party, "p_main_party"),
-        #(assign, "$g_infinite_camping", 1),
         (rest_for_hours_interactive, 24 * 365, 5, 1),
-        #(display_message, "@Hello"),
         (party_is_active, "$enlisted_party"),
         (assign, "$g_move_heroes", 1),
         (call_script, "script_party_prisoners_add_party_prisoners", "$enlisted_party", "p_main_party"),
         (call_script, "script_party_remove_all_prisoners", "p_main_party"),
     (try_end),
 
-    ##seasonal shader END
-    ##costum legion
-    (try_begin),
-        # (map_free),
-        (troop_get_inventory_slot, ":item", "trp_custom_troops_end", 10),
-        (eq,":item","itm_velvet"),
-        (call_script, "script_reload_custom_troops"),
-        (troop_clear_inventory, "trp_custom_troops_end"),
-        #(display_message, "@Load custom troops"),
-    (try_end),
     ##fix player culture:
     (try_begin),
         (eq, "$g_is_emperor", 1),
@@ -8725,67 +8620,9 @@ simple_triggers = [
         (display_message, "@Set Player kingdoms banner"),
     (try_end),
 
-    ##fix banners for lords, if they got corrupted somehow
-    (try_for_range, ":lord", active_npcs_begin, active_npcs_end),
-        (store_troop_faction, ":kingdom_hero_faction", ":lord"),
-        (is_between, ":kingdom_hero_faction", kingdoms_begin, kingdoms_end),
-        (faction_slot_eq, ":kingdom_hero_faction", slot_faction_state, sfs_active),
-
-        (troop_get_slot, ":banner_mesh", ":lord", slot_troop_banner_scene_prop),
-        (try_begin),
-            (eq, ":banner_mesh", -1),
-            (troop_get_slot, ":banner_mesh_test", ":lord", slot_troop_custom_banner_map_flag_type),
-            (ge, ":banner_mesh_test", 0),
-            (val_add, ":banner_mesh_test", custom_banner_map_icons_begin),
-        (else_try),
-            (store_sub, ":banner_mesh_test", ":banner_mesh", banner_scene_props_begin),
-            (val_add, ":banner_mesh_test", banner_map_icons_begin),
-        (try_end),
-        (neg|is_between, ":banner_mesh_test", "icon_custom_banner_01", "icon_banners_end"),
-
-        (str_store_troop_name, s20, ":lord"),
-        (assign, reg1, ":banner_mesh"),
-        (display_log_message, "@Error: strange banner for {s20}, reset it. org: {reg1}"),
-        (call_script, "script_set_troop_banner_according_to_faction", ":lord", ":kingdom_hero_faction"),
-    (try_end),
-
-    (troop_set_slot, "trp_global_variables", g_controlled, 0),##some
-    #viking conquest stolen lyre quest
     (try_begin),
-        (check_quest_active, "qst_blank_quest_10"),
-        (quest_get_slot, ":target_troop", "qst_blank_quest_10", slot_quest_target_troop),
-        (le, ":target_troop", 0),
-        (quest_get_slot, ":center", "qst_blank_quest_10", slot_quest_target_center),
-        (store_faction_of_party, ":faction", ":center"),
-        (faction_get_slot, ":target_troop", ":faction", slot_faction_deserter_troop),
-        (quest_set_slot, "qst_blank_quest_10", slot_quest_target_troop, ":target_troop"),
-    (try_end),
-    (try_for_parties, ":party_no"),
-        (gt, ":party_no", last_static_party),
-        ## fix latifundium not changing factions properly
-        (party_slot_eq, ":party_no", slot_party_type, spt_latifundium),
-        (party_get_slot, ":village", ":party_no", slot_village_bound_center),
-        (store_faction_of_party, ":fac1", ":party_no"),
-        (store_faction_of_party, ":fac2", ":village"),
-        (try_begin),
-            (party_is_active, ":party_no"),
-            (neq, ":fac1", ":fac2"),
-            (party_set_faction, ":party_no", ":fac2"),
-        (else_try),
-            (is_between, ":party_no", "p_temp_party", last_static_party),
-            (str_store_party_name, s1, ":village"),
-            (assign, reg1, ":party_no"),
-            (display_message, "@{s1} has a bugged slot_center_has_latifundium ({reg1}), reset it to 0"),
-            (party_set_slot, ":village", slot_center_has_latifundium, 0),
-        (try_end),
-    # piggyback: fixing some slots of port_parties:
-    (else_try),
-        (party_get_template_id, ":party_template_id", ":party_no"),
-        (eq, ":party_template_id", "pt_port"),
-        (party_set_slot, ":party_no", slot_party_on_water, 1),
-        (neg|party_slot_eq, ":party_no", slot_village_state, 0), #for VC-2085
-        (call_script, "script_village_set_state", ":party_no", 0),
-    (try_end),
+        (map_free),
+        (troop_set_slot, "trp_global_variables", g_controlled, 0),
     (try_end),
 ]),
 
@@ -12943,5 +12780,174 @@ simple_triggers = [
     (call_script, "script_calculate_weekly_rents", "$g_village_trigger_taxes"),
     (assign, reg0, ":save_reg0"),
     (val_add, "$g_village_trigger_taxes", 1),
+]),
+
+# 1.158: immediate first-frame world-map trigger (fires even while paused on map)
+# Handles one-time item/polearm slot init, save-load detection (via non-saved trp_custom_troops_end),
+# and immediate post-mission / post-save-load cleanup (stop_all_sounds, @vSeason shader, banners, ports).
+(0,[
+    # (a) Ensure 1.158 item & polearm slots are initialized on new games / older saves before any UI opens
+    (try_begin),
+        (troop_slot_eq, "trp_global_variables", g_1158_item_stats_inited, 0),
+        (call_script, "script_init_item_stats_1158"),
+    (try_end),
+
+    # (b) Non-saved save-load indicator: Warband resets non-hero trp_custom_troops_end inventory to [itm_velvet]
+    # on every save-game load, so this triggers immediately on save-load even while paused!
+    (try_begin),
+        (troop_get_inventory_slot, ":item", "trp_custom_troops_end", 10),
+        (eq, ":item", "itm_velvet"),
+        (call_script, "script_reload_custom_troops"),
+        (troop_clear_inventory, "trp_custom_troops_end"),
+        (troop_set_slot, "trp_global_variables", g_1158_on_map_ready, 0),
+    (try_end),
+
+    # (c) Immediate post-mission & post-save-load return (reset to 0 in global_common_triggers ti_before_mission_start)
+    (try_begin),
+        (troop_slot_eq, "trp_global_variables", g_1158_on_map_ready, 0),
+        (troop_set_slot, "trp_global_variables", g_1158_on_map_ready, 1),
+        (call_script, "script_execude_debug_message", 136),
+
+        (try_begin),
+            (check_quest_active, "qst_blank_quest_19"), # main story
+            (neq, "$g_campaign_type", g_campaign_story_rome),
+            (display_message, "@ERROR: Campaign Type is not in Story Mode but main quest is active."),
+            (assign, "$g_campaign_type", g_campaign_story_rome),
+        (try_end),
+
+        (try_begin),
+            (faction_slot_eq, "fac_kingdom_7", slot_faction_icon, 0),
+            (call_script, "script_set_faction_icons"),
+        (try_end),
+        (try_begin),
+            (neq, "$g_corruption_check", ACAN_CORRUPT_SAVE_CHECK),
+            (jump_to_menu, "mnu_save_file_corrupted"),
+        (else_try),
+            (neg|troop_slot_eq, "trp_global_variables", g_corruption_check, ACAN_CORRUPT_SAVE_CHECK),
+            (jump_to_menu, "mnu_save_file_corrupted"),
+        (try_end),
+
+        (stop_all_sounds, 0), # immediately stop battle/scene ambient loops even while paused
+        ##seasonal shader START
+        (set_fixed_point_multiplier, 1),
+        (set_shader_param_float, "@vSeason", "$shader_season"),
+        (set_fixed_point_multiplier, 100),
+        (try_begin),
+            (ge, "$cheat_mode", 1),
+            (display_message, "@Shaders set"),
+        (try_end),
+        ##seasonal shader END
+
+        (try_begin),#to fix an issue where parties are attached to main party after battle
+            (party_get_num_attached_parties, ":num_attached_parties", "p_main_party"),
+            (ge, ":num_attached_parties", 1),
+            (try_for_range_backwards, ":attached_party_rank", 0, ":num_attached_parties"),
+                (party_get_attached_party_with_rank, ":attached_party", "p_main_party", ":attached_party_rank"),
+                (neg|party_slot_ge, ":attached_party", slot_party_time_service, 1),#not following player orders
+                #check for quests
+                (assign, ":c", 0),
+                (try_begin),
+                    (check_quest_active, "qst_grain_supply"),
+                    (quest_slot_eq, "qst_grain_supply", slot_quest_current_state, 1),
+                    (quest_slot_eq, "qst_grain_supply", slot_quest_target_party, ":attached_party"),
+                    (assign, ":c", 1),
+                (else_try),
+                    (check_quest_active, "qst_escort_merchant_caravan"),
+                    (quest_slot_eq, "qst_escort_merchant_caravan", slot_quest_current_state, 1),
+                    (quest_slot_eq, "qst_escort_merchant_caravan", slot_quest_target_party, ":attached_party"),
+                    (assign, ":c", 1),
+                (else_try),#is companion raider party
+                    (party_slot_eq, ":attached_party", slot_party_type, spt_companion_raider),
+                    (assign, ":c", 1),
+                (try_end),
+                (eq, ":c", 0),
+                (party_detach, ":attached_party"),
+                (party_relocate_near_party, ":attached_party", "p_main_party", 1),
+                (party_set_slot, ":attached_party", slot_party_time_service, -1),
+                (str_store_party_name, s22, ":attached_party"),
+                (display_message, "@{s22} has left your force.", message_alert),
+            (try_end),
+        (try_end),
+
+        (try_begin),#freelancer
+            (quest_slot_ge, "qst_freelancing", slot_quest_freelancer_event_2, 1),
+            (quest_set_slot, "qst_freelancing", slot_quest_freelancer_event_2, 0),
+        (try_end),
+        (try_begin),#freelancer
+            (quest_slot_ge, "qst_freelancing", slot_quest_freelancer_kill, 1),
+            (quest_set_slot, "qst_freelancing", slot_quest_freelancer_kill, 0),
+        (try_end),
+        (try_begin),##freelancer camera fix
+            (ge, "$enlisted_party", 1),
+            (set_camera_follow_party, "$enlisted_party"),
+            (rest_for_hours_interactive, 24 * 365, 5, 1),
+            (party_is_active, "$enlisted_party"),
+            (assign, "$g_move_heroes", 1),
+            (call_script, "script_party_prisoners_add_party_prisoners", "$enlisted_party", "p_main_party"),
+            (call_script, "script_party_remove_all_prisoners", "p_main_party"),
+        (try_end),
+
+        ##fix banners for lords, if they got corrupted somehow
+        (try_for_range, ":lord", active_npcs_begin, active_npcs_end),
+            (store_troop_faction, ":kingdom_hero_faction", ":lord"),
+            (is_between, ":kingdom_hero_faction", kingdoms_begin, kingdoms_end),
+            (faction_slot_eq, ":kingdom_hero_faction", slot_faction_state, sfs_active),
+
+            (troop_get_slot, ":banner_mesh", ":lord", slot_troop_banner_scene_prop),
+            (try_begin),
+                (eq, ":banner_mesh", -1),
+                (troop_get_slot, ":banner_mesh_test", ":lord", slot_troop_custom_banner_map_flag_type),
+                (ge, ":banner_mesh_test", 0),
+                (val_add, ":banner_mesh_test", custom_banner_map_icons_begin),
+            (else_try),
+                (store_sub, ":banner_mesh_test", ":banner_mesh", banner_scene_props_begin),
+                (val_add, ":banner_mesh_test", banner_map_icons_begin),
+            (try_end),
+            (neg|is_between, ":banner_mesh_test", "icon_custom_banner_01", "icon_banners_end"),
+
+            (str_store_troop_name, s20, ":lord"),
+            (assign, reg1, ":banner_mesh"),
+            (display_log_message, "@Error: strange banner for {s20}, reset it. org: {reg1}"),
+            (call_script, "script_set_troop_banner_according_to_faction", ":lord", ":kingdom_hero_faction"),
+        (try_end),
+
+        (troop_set_slot, "trp_global_variables", g_controlled, 0),
+        #viking conquest stolen lyre quest
+        (try_begin),
+            (check_quest_active, "qst_blank_quest_10"),
+            (quest_get_slot, ":target_troop", "qst_blank_quest_10", slot_quest_target_troop),
+            (le, ":target_troop", 0),
+            (quest_get_slot, ":center", "qst_blank_quest_10", slot_quest_target_center),
+            (store_faction_of_party, ":faction", ":center"),
+            (faction_get_slot, ":target_troop", ":faction", slot_faction_deserter_troop),
+            (quest_set_slot, "qst_blank_quest_10", slot_quest_target_troop, ":target_troop"),
+        (try_end),
+        (try_for_parties, ":party_no"),
+            (gt, ":party_no", last_static_party),
+            ## fix latifundium not changing factions properly
+            (party_slot_eq, ":party_no", slot_party_type, spt_latifundium),
+            (party_get_slot, ":village", ":party_no", slot_village_bound_center),
+            (store_faction_of_party, ":fac1", ":party_no"),
+            (store_faction_of_party, ":fac2", ":village"),
+            (try_begin),
+                (party_is_active, ":party_no"),
+                (neq, ":fac1", ":fac2"),
+                (party_set_faction, ":party_no", ":fac2"),
+            (else_try),
+                (is_between, ":party_no", "p_temp_party", last_static_party),
+                (str_store_party_name, s1, ":village"),
+                (assign, reg1, ":party_no"),
+                (display_message, "@{s1} has a bugged slot_center_has_latifundium ({reg1}), reset it to 0"),
+                (party_set_slot, ":village", slot_center_has_latifundium, 0),
+            (try_end),
+        # piggyback: fixing some slots of port_parties:
+        (else_try),
+            (party_get_template_id, ":party_template_id", ":party_no"),
+            (eq, ":party_template_id", "pt_port"),
+            (party_set_slot, ":party_no", slot_party_on_water, 1),
+            (neg|party_slot_eq, ":party_no", slot_village_state, 0), #for VC-2085
+            (call_script, "script_village_set_state", ":party_no", 0),
+        (try_end),
+    (try_end),
 ]),
 ]##END OF FILE
